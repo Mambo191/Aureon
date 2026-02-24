@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: aureon
+Version: 0.1
+Requires-Python: >=3.8
+Requires-Dist: pynput>=1.7.6
+Requires-Dist: numpy>=1.24.0
+Requires-Dist: python-dateutil>=2.8.2
+Dynamic: requires-dist
+Dynamic: requires-python

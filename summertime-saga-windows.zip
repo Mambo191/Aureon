@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta http-equiv="X-UA-Compatible" content="IE=edge">
+		<meta id="viewport" name="viewport" content="initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
+		<meta property="og:title" content="Summertime Saga - Error 404">
+		<meta property="og:url" content="https://summertimesaga.com/error404">
+		<meta property="og:type" content="website">
+		<meta property="og:image" content="https://summertimesaga.com/assets/img/ogimage.jpg">
+		<meta property="og:description" content="Summertime Saga is an adult high quality dating sim game, currently in development and available on Windows, Mac, Linux &amp; Android">
+		<meta name="description" content="Summertime Saga is an adult high quality dating sim game, currently in development and available on Windows, Mac, Linux &amp; Android">
+		<title>Summertime Saga - Error 404</title>
+		<link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Maven+Pro:300,400,500,600">
+		<link rel="stylesheet" type="text/css" href="/assets/vendor/bootstrap/css/bootstrap.min.css?v=0.23">
+		<link rel="stylesheet" type="text/css" href="/assets/vendor/fontawesome/css/all.min.css?v=0.23">
+		<link rel="stylesheet" type="text/css" href="/assets/vendor/magnific-popup/magnific-popup.css?v=0.23">
+		<link rel="stylesheet" type="text/css" href="/assets/vendor/hamburgers.min.css?v=0.23">
+		<link rel="stylesheet" type="text/css" href="/assets/css/main.css?v=0.23">
+	</head>
+	<body>
+		<nav id="menu" class="navbar navbar-expand-md fixed-top">
+			<div class="container">
+				<a class="navbar-brand" href="https://kompasproductions.com"></a>
+				<button id="menu-mobile-btn" class="hamburger hamburger--vortex" type="button">
+					<span class="hamburger-box"><span class="hamburger-inner"></span></span>
+				</button>
+				<div id="menu-wrapper">
+					<ul class="navbar-nav ml-auto">
+						<li class="nav-item">
+							<a class="nav-link" href="/">about</a>
+						</li>
+						<li class="nav-item">
+							<a class="nav-link" href="/news">news</a>
+					
