@@ -1,5 +1,5 @@
 from database.db import get_connection
-
+from time import time
 
 def classify_vibe(metrics: dict, focus: float) -> tuple[int, str]:
     """
@@ -26,10 +26,11 @@ def classify_vibe(metrics: dict, focus: float) -> tuple[int, str]:
 
 def insert_user_vibe(conn, energy: int, state: str):
     cursor = conn.cursor()
+    time_stamp = time()
     cursor.execute("""
-        INSERT INTO user_vibes (energy_level, mental_state)
-        VALUES (?, ?)
-    """, (energy, state))
+        INSERT INTO user_vibes (timestamp, energy_level, focus_state)
+        VALUES (?, ?, ?)
+    """, (time_stamp, energy, state))
     conn.commit()
 
 

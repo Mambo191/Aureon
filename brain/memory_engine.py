@@ -1,4 +1,5 @@
 from database.db import get_connection
+from time import time
 
 
 def extract_memories(sessions: list) -> list[dict]:
@@ -43,11 +44,12 @@ def extract_memories(sessions: list) -> list[dict]:
 def store_memory(memory: dict):
     conn = get_connection()
     cursor = conn.cursor()
+    last_updated = time()
 
     cursor.execute("""
-        INSERT INTO user_memory (memory_type, confidence, content)
-        VALUES (?, ?, ?)
-    """, (memory["type"], memory["confidence"], memory["content"]))
+        INSERT INTO user_memory (category, confidence, content, last_updated)
+        VALUES (?, ?, ?, ?)
+    """, (memory["type"], memory["confidence"], memory["content"], last_updated))
 
     conn.commit()
 
