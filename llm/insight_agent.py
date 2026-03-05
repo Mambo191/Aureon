@@ -32,34 +32,49 @@ def fetch_recent_logs(conn, window=180):
     ]
 
 
-def generate_local_insight(sessions, reasoning_text):
-    total_time = sum(s["duration"] for s in sessions)
+def generate_local_insight(brain_state):
+    total_time = sum(s["duration"] for s in brain_state["sessions"])
 
     if total_time == 0:
         return "Not enough usable activity to generate insight yet."
 
-    return reasoning_text
+    return brain_state["insight"]
 
 
-def llm_reflection(sessions, reasoning_text):
+def llm_reflection(brain_state):
     prompt = f"""
 You are Aureon — a sharp, friendly productivity AI.
 
-Use the structured session data and reasoning below to produce
-a short, human, honest insight.
+Use ONLY the provided cognitive data.
+Do not invent activity.
 
-No guessing.
-No hallucinating.
-If unsure, say so.
+Produce a short honest reflection about the user's recent behavior.
+
+--- Cognitive State ---
 
 Sessions:
-{json.dumps(sessions, separators=(",", ":"))}
+{json.dumps(brain_state["sessions"], separators=(",", ":"))}
 
-Reasoning:
-{reasoning_text}
+Metrics:
+{json.dumps(brain_state["metrics"], separators=(",", ":"))}
 
-Respond in 2–4 short sentences.
-Sound natural. Slight wit allowed.
+Learned Memories:
+{json.dumps(brain_state["memories"], separators=(",", ":"))}
+
+Behavior Patterns:
+{json.dumps(brain_state["patterns"], separators=(",", ":"))}
+
+Reasoning Summary:
+{brain_state["insight"]}
+
+---
+
+Rules:
+- 2–4 sentences
+- Natural human tone
+- Slight wit allowed
+- No hallucination
+- If weak data, admit uncertainty
 """
 
     completion = client.chat.completions.create(
@@ -76,14 +91,16 @@ def get_insight(analysis_payload: dict, fallback_text: str) -> str:
     conn = get_connection()
     raw_logs = fetch_recent_logs(conn)
 
-    sessions, reasoning_text = process_logs(raw_logs)
+    brain_state = process_logs(raw_logs)
+    sessions = brain_state["sessions"]
+    reasoning_text = brain_state["insight"]
 
     if not is_my_device_online():
         print("[OFFLINE RESPONSE]")
-        return generate_local_insight(sessions, reasoning_text)
+        return generate_local_insight(brain_state)
 
     try:
-        return llm_reflection(sessions, reasoning_text)
+        return llm_reflection(brain_state)
     except Exception as e:
         print(f"[LLM FALLBACK] Cloud failed -> {e}")
         return generate_local_insight(sessions, reasoning_text)

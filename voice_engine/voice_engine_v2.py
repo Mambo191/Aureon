@@ -6,6 +6,7 @@ import keyboard
 import requests
 import pyttsx3
 from faster_whisper import WhisperModel
+from voice_engine.commands import parse_command
 
 # -------------------------
 # CONFIG
@@ -130,6 +131,8 @@ def test_loop():
         if not text or len(text) < 3:
             print("⚠ Trying online fallback...")
             text = transcribe_online(audio)
+            if text:
+                text = parse_command(text)
 
         if text:
             print("You said:", text)

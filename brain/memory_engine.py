@@ -1,5 +1,57 @@
 from database.db import get_connection
 from time import time
+import logging
+
+class MemoryIdentifier:
+    def __init__(self):
+        self.MEMORY_THRESHOLD = 0.75
+        self.KEYWORDS = {
+            "IDENTITY": ["my name is", "i am called"],
+            "GOALS": ["i want to", "i plan to", "my goal is"],
+            "RELATIONSHIPS": ["my friend", "my brother", "my sister", "my mom", "my dad"],
+            "PROJECTS": ["i am building", "i'm working on", "my project"],
+            "PREFERENCES": ["i like", "i prefer", "i love", "i hate"]
+        }
+        self.logger = logging.getLogger("memory_identifier")
+
+    def analyze_memory(self, text: str) -> dict:
+        text_lower = text.lower()
+        try:
+            for category, phrases in self.KEYWORDS.items():
+                for phrase in phrases:
+                    if phrase in text_lower:
+                        summary = text.strip()
+                        confidence = 0.85
+
+                        result = {
+                            "memory_candidate": True,
+                            "category": category,
+                            "summary": summary,
+                            "confidence": confidence,
+                        }
+
+                        self.logger.debug(f"Memory candidate detected: {result}")
+                        return result
+
+            return {
+                "memory_candidate": False,
+                "category": "NONE",
+                "summary": "",
+                "confidence": 0.0,
+            }
+
+        except Exception as e:
+            self.logger.error(f"Memory analysis failed: {e}")
+            return {"memory_candidate": False, "category": "NONE", "summary": "", "confidence": 0.0}
+
+    def request_permission(self, memory_obj: dict) -> bool:
+        question = f"Should I remember that {memory_obj['summary']}? (y/n): "
+        response = input(question).strip().lower()
+        return response == "y"
+
+    def store_memory(self, memory_obj: dict):
+        """Stub storage"""
+        self.logger.info(f"Memory stored (stub): {memory_obj}")
 
 
 def extract_memories(sessions: list) -> list[dict]:

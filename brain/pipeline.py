@@ -6,6 +6,11 @@ from .metrics_engine import generate_metrics
 from brain.vibe_engine import update_user_vibe
 from brain.memory_engine import extract_memories, commit_memories, store_memory
 from brain.pattern_engine import extract_behavior_patterns, store_patterns
+from .memory_engine import MemoryIdentifier
+from .command_router import match_command, execute_command
+import logging
+
+logger = logging.getLogger("pipeline")
 
 def ask_user(prompt: str) -> str:
     """
@@ -75,4 +80,37 @@ def process_logs(raw_events, confirm_memories=True):
     # 6. Human-style insight generation
     insight = generate_insight(sessions)
 
-    return sessions, insight
+    return {
+        "sessions": sessions,
+        "metrics": metrics,
+        "insight": insight,
+        "memories": memories,
+        "patterns": patterns
+    }
+
+
+
+def route_transcript(text: str):
+    memo = MemoryIdentifier()
+    logger.debug(f"Routing transcript: {text}")
+
+    # 1️⃣ Command check
+    command = match_command(text)
+    if command:
+        logger.info("ROUTER → COMMAND")
+        execute_command(command)
+        return "command"
+
+    # 2️⃣ Memory detection
+    memory = memo.analyze_memory(text)
+    if memory["memory_candidate"]:
+        logger.info("ROUTER → MEMORY")
+
+        if memo.request_permission(memory):
+            store_memory(memory)
+
+        return "memory"
+
+    # 3️⃣ Conversation fallback
+    logger.info("ROUTER → CONVERSATION")
+    return "conversation"
