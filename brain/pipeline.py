@@ -4,8 +4,15 @@ from .reasoning import generate_insight
 from .metrics_engine import generate_metrics
 
 from brain.vibe_engine import update_user_vibe
-from brain.memory_engine import extract_memories, commit_memories, store_memory
-from brain.pattern_engine import extract_behavior_patterns, store_patterns
+from brain.memory_engine import (
+    extract_memories,
+    commit_memories,
+    store_memory_db
+)
+from brain.pattern_engine import (
+    extract_behavior_patterns,
+    store_patterns
+)
 from .memory_engine import MemoryIdentifier
 from .command_router import match_command, execute_command
 import logging
@@ -69,7 +76,7 @@ def process_logs(raw_events, confirm_memories=True):
             if mem.get("confidence", 0) >= 0.65:
                 response = ask_user(f"I noticed: '{mem['content']}'. Remember this?")
                 if response.startswith("y"):
-                    store_memory(mem)
+                    store_memory_db(mem)
     else:
         commit_memories(memories)
 
@@ -107,7 +114,7 @@ def route_transcript(text: str):
         logger.info("ROUTER → MEMORY")
 
         if memo.request_permission(memory):
-            store_memory(memory)
+            store_memory_db(memory)
 
         return "memory"
 

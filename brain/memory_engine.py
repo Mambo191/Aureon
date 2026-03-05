@@ -6,7 +6,14 @@ class MemoryIdentifier:
     def __init__(self):
         self.MEMORY_THRESHOLD = 0.75
         self.KEYWORDS = {
-            "IDENTITY": ["my name is", "i am called"],
+            "IDENTITY": [
+                "my name is",
+                "i am called",
+                "i'm called",
+                "call me",
+                "name's",
+                "this is"
+            ],
             "GOALS": ["i want to", "i plan to", "my goal is"],
             "RELATIONSHIPS": ["my friend", "my brother", "my sister", "my mom", "my dad"],
             "PROJECTS": ["i am building", "i'm working on", "my project"],
@@ -93,7 +100,7 @@ def extract_memories(sessions: list) -> list[dict]:
     return memories
 
 
-def store_memory(memory: dict):
+def store_memory_db(memory: dict):
     conn = get_connection()
     cursor = conn.cursor()
     last_updated = time()
@@ -101,7 +108,7 @@ def store_memory(memory: dict):
     cursor.execute("""
         INSERT INTO user_memory (category, confidence, content, last_updated)
         VALUES (?, ?, ?, ?)
-    """, (memory["type"], memory["confidence"], memory["content"], last_updated))
+    """, (memory["category"], memory["confidence"], memory["summary"], last_updated))
 
     conn.commit()
 
@@ -109,4 +116,4 @@ def store_memory(memory: dict):
 def commit_memories(memories: list):
     for mem in memories:
         if mem["confidence"] >= 0.65:
-            store_memory(mem)
+            store_memory_db(mem)
