@@ -1,55 +1,67 @@
 from database.db import get_connection
 from time import time
+import re
 import logging
+from raw_data.matcher import KEYWORDS, PHRASE_WEIGHTS, EXTRACTORS
+
+MEMORY_RULES = {
+    "IDENTITY": "auto",
+    "GOALS": "auto",
+    "PROJECTS": "auto",
+    "PREFERENCES": "auto",
+
+    "RELATIONSHIPS": "ask",
+    "PERSONAL": "ask",
+    "EMOTIONAL": "ask"
+}
 
 class MemoryIdentifier:
     def __init__(self):
         self.MEMORY_THRESHOLD = 0.75
-        self.KEYWORDS = {
-            "IDENTITY": [
-                "my name is",
-                "i am called",
-                "i'm called",
-                "call me",
-                "name's",
-                "this is"
-            ],
-            "GOALS": ["i want to", "i plan to", "my goal is"],
-            "RELATIONSHIPS": ["my friend", "my brother", "my sister", "my mom", "my dad"],
-            "PROJECTS": ["i am building", "i'm working on", "my project"],
-            "PREFERENCES": ["i like", "i prefer", "i love", "i hate"]
-        }
+        self.KEYWORDS = KEYWORDS
         self.logger = logging.getLogger("memory_identifier")
 
-    def analyze_memory(self, text: str) -> dict:
+    def analyze_memory(self, text: str) -> list[dict]:
         text_lower = text.lower()
+        matches = []
+
         try:
+
+            # KEYWORD MATCHING
             for category, phrases in self.KEYWORDS.items():
                 for phrase in phrases:
                     if phrase in text_lower:
-                        summary = text.strip()
-                        confidence = 0.85
+                        confidence = PHRASE_WEIGHTS.get(phrase, 0.5)
 
-                        result = {
+                        matches.append({
                             "memory_candidate": True,
                             "category": category,
-                            "summary": summary,
+                            "summary": text.strip(),
                             "confidence": confidence,
-                        }
+                            "type": "keyword"
+                        })
 
-                        self.logger.debug(f"Memory candidate detected: {result}")
-                        return result
+            # REGEX EXTRACTION
+            for category, patterns in EXTRACTORS.items():
+                for pattern in patterns:
+                    match = re.search(pattern, text_lower)
 
-            return {
-                "memory_candidate": False,
-                "category": "NONE",
-                "summary": "",
-                "confidence": 0.0,
-            }
+                    if match:
+                        extracted_value = match.group(1)
+
+                        matches.append({
+                            "memory_candidate": True,
+                            "category": category,
+                            "summary": extracted_value,
+                            "confidence": 0.8,
+                            "type": "regex"
+                        })
+
+            return matches
 
         except Exception as e:
             self.logger.error(f"Memory analysis failed: {e}")
-            return {"memory_candidate": False, "category": "NONE", "summary": "", "confidence": 0.0}
+            return [{"memory_candidate": False, "category": "NONE", "summary": "", "confidence": 0.0}]
 
     def request_permission(self, memory_obj: dict) -> bool:
         question = f"Should I remember that {memory_obj['summary']}? (y/n): "
@@ -116,4 +128,13 @@ def store_memory_db(memory: dict):
 def commit_memories(memories: list):
     for mem in memories:
         if mem["confidence"] >= 0.65:
+            continue
+
+        rule = MEMORY_RULES.get(mem["category"], "ask")
+
+        if rule == "auto":
             store_memory_db(mem)
+
+        elif rule == "ask":
+            if MemoryIdentifier().request_permission(mem):
+                store_memory_db(mem)

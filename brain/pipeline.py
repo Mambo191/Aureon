@@ -110,13 +110,7 @@ def route_transcript(text: str):
 
     # 2️⃣ Memory detection
     memory = memo.analyze_memory(text)
-    if memory["memory_candidate"]:
-        logger.info("ROUTER → MEMORY")
-
-        if memo.request_permission(memory):
-            store_memory_db(memory)
-
-        return "memory"
+    commit_memories(memory)
 
     # 3️⃣ Conversation fallback
     logger.info("ROUTER → CONVERSATION")
