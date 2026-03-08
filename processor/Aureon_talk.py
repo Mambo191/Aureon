@@ -127,12 +127,17 @@ def chat_with_aureon(conn, user_input: str, history: list, brain_state: dict) ->
             max_tokens=180
         )
         response = completion.choices[0].message.content.strip()
+        append_chat_history("user", user_input)
+        append_chat_history("assistant", response)
+
         text = f"User: {user_input}\nAureon: {response}"
         store_chat(f"{messages[-1]['role']}", text)
+
         return response
 
-    except Exception:
-        return "Lowkey offline rn 😭 but I'm still watching your grind. Keep pushing."
+    except Exception as e:
+        print("LLM error:", e)
+        return "My brain is buffering right now 😭 but I'm still tracking your productivity."
 
 
 def aureon_chat_loop(conn):
@@ -170,6 +175,31 @@ def aureon_chat_loop(conn):
 
         print(f"\nAureon: {response}\n")
 
+def aureon_chat_api(conn, user_input: str):
+
+    history = load_txt_history()
+
+    # command routing
+    route_result = route_transcript(user_input)
+
+    if route_result == "command":
+        return "Command executed."
+
+    raw_logs = []
+    brain_state = process_logs(raw_logs, confirm_memories=False)
+
+    response = chat_with_aureon(
+        conn,
+        user_input,
+        history,
+        brain_state
+    )
+
+    if not response:
+        return "Aureon had no response fixing error as of now!"
+
+    return response
+
 def load_user_memories(conn):
     cursor = conn.cursor()
     cursor.execute("""
@@ -178,3 +208,37 @@ def load_user_memories(conn):
         LIMIT 10
     """)
     return [row[0] for row in cursor.fetchall()]
+
+def load_txt_history(limit=6):
+
+    history = []
+
+    path = "raw_data/chat_history.txt"
+
+    if not os.path.exists(path):
+        return history
+
+    with open(path, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+
+    lines = lines[-limit:]
+
+    for line in lines:
+        if "|" not in line:
+            continue
+
+        role, content = line.split("|", 1)
+
+        history.append({
+            "role": role.strip(),
+            "content": content.strip()
+        })
+
+    return history
+
+def append_chat_history(role, text):
+
+    path = "raw_data/chat_history.txt"
+
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(f"{role}|{text}\n")
