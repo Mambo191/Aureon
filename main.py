@@ -4,6 +4,7 @@ import sys
 
 from processor.background_processes import background_loop
 from processor.vibe_scheduler import vibe_scheduler_loop
+from brain.cognitive_loop import run_cognitive_loop
 from ui.terminal import main_menu
 
 stop_event = threading.Event()
@@ -33,8 +34,11 @@ def main():
         daemon=True
     )
 
+    loop_thread = threading.Thread(target=run_cognitive_loop, daemon=True)
+
     logger_thread.start()
     vibe_thread.start()
+    loop_thread.start()
 
     main_menu()
 

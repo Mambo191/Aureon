@@ -2,12 +2,13 @@ import os, json, time
 from groq import Groq
 from database.db import get_connection
 from processor.check_processes import is_my_device_online
-
+import requests
 from brain.pipeline import process_logs
 
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 MODEL = "llama-3.1-8b-instant"
+OLLAMA_MODEL = "smollm2:135m"
 
 
 def fetch_recent_logs(conn, window=180):
@@ -86,6 +87,39 @@ Rules:
 
     return completion.choices[0].message.content.strip()
 
+def local_llm_reflection(brain_state):
+
+    prompt = f"""
+You are Aureon, a productivity AI.
+
+Analyze this activity summary and produce a short reflection.
+
+Sessions:
+{json.dumps(brain_state["sessions"])}
+
+Metrics:
+{json.dumps(brain_state["metrics"])}
+
+Reasoning:
+{brain_state["insight"]}
+
+Rules:
+- 2 to 3 sentences
+- Honest
+- No invented activity
+"""
+
+    response = requests.post(
+        "http://localhost:11434/api/generate",
+        json={
+            "model": OLLAMA_MODEL,
+            "prompt": prompt,
+            "stream": False
+        }
+    )
+
+    return response.json()["response"].strip()
+
 
 def get_insight(analysis_payload: dict, fallback_text: str) -> str:
     conn = get_connection()
@@ -97,8 +131,11 @@ def get_insight(analysis_payload: dict, fallback_text: str) -> str:
 
     if not is_my_device_online():
         print("[OFFLINE RESPONSE]")
-        return generate_local_insight(brain_state)
-
+        try:
+            return local_llm_reflection(brain_state)
+        except Exception as e:
+            print(f"[LOCAL MODEL FAILED] {e}")
+            return generate_local_insight(brain_state)
     try:
         return llm_reflection(brain_state)
     except Exception as e:

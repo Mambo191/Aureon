@@ -4,6 +4,7 @@ import os
 from brain.pipeline import route_transcript
 from brain.pipeline import process_logs
 from database.db import get_connection
+from brain.memory_engine import store_chat
 
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
@@ -22,43 +23,98 @@ def get_current_window_context(conn):
         return {"app": "unknown", "title": ""}
     return {"app": row[0], "title": row[1]}
 
+def get_recent_activity(conn, limit=5):
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT app_name
+        FROM activity_logs
+        ORDER BY CAST(timestamp AS REAL) DESC
+        LIMIT ?
+    """, (limit,))
+
+    rows = cursor.fetchall()
+
+    apps = []
+    for r in rows:
+        if r[0] not in apps:
+            apps.append(r[0])
+
+    return apps
+
+def build_context_packet(conn, brain_state):
+    context = get_current_window_context(conn)
+    memories = load_user_memories(conn)
+    recent_activity = get_recent_activity(conn)
+
+    return {
+        "live_context": context,
+        "recent_activity": recent_activity,
+        "user_memories": memories,
+        "behavior_insight": brain_state.get("insight", ""),
+        "patterns": brain_state.get("patterns", [])
+    }
+
+def load_recent_chat(limit=6):
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT role, content
+        FROM conversation_memory
+        ORDER BY timestamp DESC
+        LIMIT ?
+    """, (limit,))
+
+    rows = cursor.fetchall()
+
+    return [
+        {"role": r[0], "content": r[1]}
+        for r in reversed(rows)
+    ]
 
 def chat_with_aureon(conn, user_input: str, history: list, brain_state: dict) -> str:
-    context = get_current_window_context(conn)
-    stored_memories = load_user_memories(conn)
-    app = context["app"]
-    title = context["title"]
+    context_packet = build_context_packet(conn, brain_state)
+
+    context = context_packet["live_context"]
+    memories = context_packet["user_memories"]
+    insight = context_packet["behavior_insight"]
+    patterns = context_packet["patterns"]
+    recent_activity = context_packet["recent_activity"]
 
     system_prompt = f"""
-You are Aureon — a sharp, friendly, slightly witty productivity AI.
+    You are Aureon — a sharp, friendly, slightly witty productivity AI.
 
-LIVE USER CONTEXT:
-- Active app: {app}
-- Window title: {title}
+    SYSTEM CONTEXT
+    --------------
 
-COGNITIVE STATE:
-Recent Insight:
-{brain_state["insight"]}
+    Current Activity:
+    App: {context['app']}
+    Window: {context['title']}
 
-Learned Memories:
-{json.dumps(brain_state["memories"], indent=2)}
+    Recent Apps Used:
+    {recent_activity}
 
-Behavior Patterns:
-{json.dumps(brain_state["patterns"], indent=2)}
+    User Memories:
+    {memories}
 
-Known User Facts:
-{stored_memories}
+    Behavior Insight:
+    {insight}
 
-Rules:
-- Use memories naturally when relevant.
-- Never invent memories.
-- Speak casually and human-like.
-- Be concise.
-"""
+    Behavior Patterns:
+    {json.dumps(patterns)}
+
+    Rules:
+    - Speak naturally and casually.
+    - Be concise.
+    - Use memories only when relevant.
+    - Never invent memories.
+    - Light humor allowed.
+    """
 
     messages = [{"role": "system", "content": system_prompt}]
 
-    # Only keep last 6 messages → token efficiency + speed
     messages.extend(history[-6:])
 
     messages.append({"role": "user", "content": user_input})
@@ -70,14 +126,12 @@ Rules:
             temperature=0.6,
             max_tokens=180
         )
-
-        return completion.choices[0].message.content.strip()
+        response = completion.choices[0].message.content.strip()
+        text = f"User: {user_input}\nAureon: {response}"
+        store_chat(f"{messages[-1]['role']}", text)
+        return response
 
     except Exception:
-        return "Lowkey offline rn 😭 but I'm still watching your grind. Keep pushing."
-
-
-    except Exception as e:
         return "Lowkey offline rn 😭 but I'm still watching your grind. Keep pushing."
 
 

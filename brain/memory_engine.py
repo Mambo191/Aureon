@@ -118,23 +118,52 @@ def store_memory_db(memory: dict):
     last_updated = time()
 
     cursor.execute("""
+    SELECT 1 FROM user_memory
+    WHERE content = ?
+    """, (memory["summary"],))
+
+    if cursor.fetchone():
+        return
+
+    cursor.execute("""
         INSERT INTO user_memory (category, confidence, content, last_updated)
         VALUES (?, ?, ?, ?)
     """, (memory["category"], memory["confidence"], memory["summary"], last_updated))
 
     conn.commit()
 
+def store_chat(role, text):
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        INSERT INTO conversation_memory (role, content, timestamp)
+        VALUES (?, ?, ?)
+    """, (role, text, time()))
+
+    conn.commit()
+
 
 def commit_memories(memories: list):
     for mem in memories:
-        if mem["confidence"] >= 0.65:
+        category = mem.get("category") or mem.get("type", "GENERAL")
+        summary = mem.get("summary") or mem.get("content", "")
+
+        if mem["confidence"] < 0.65:
             continue
 
-        rule = MEMORY_RULES.get(mem["category"], "ask")
+        rule = MEMORY_RULES.get(category, "ask")
+
+        memory_obj = {
+            "category": category,
+            "summary": summary,
+            "confidence": mem["confidence"]
+        }
 
         if rule == "auto":
-            store_memory_db(mem)
+            store_memory_db(memory_obj)
 
         elif rule == "ask":
-            if MemoryIdentifier().request_permission(mem):
-                store_memory_db(mem)
+            if MemoryIdentifier().request_permission(memory_obj):
+                store_memory_db(memory_obj)

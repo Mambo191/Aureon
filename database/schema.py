@@ -68,6 +68,16 @@ def init_db(db_path: str = "aureon.db") -> None:
 
     """)
 
+    # Create Convo memo
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS conversation_memory (
+        id INTEGER PRIMARY KEY,
+        role TEXT,
+        content TEXT,
+        timestamp REAL
+    );
+    """)
+
     conn.commit()
     conn.close()
 
