@@ -3,6 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from processor.Aureon_talk import aureon_chat_api
 from database.db import get_connection
+from processor.summarize import generate_comprehensive_insight
+import time
 
 app = FastAPI()
 
@@ -23,6 +25,8 @@ class ChatMessage(BaseModel):
 
 class Todo(BaseModel):
     text: str
+    priority: str = "medium"
+    due_date: str | None = None
 
 todos = []
 
@@ -54,40 +58,112 @@ def chat(msg: ChatMessage):
 
 @app.get("/todos")
 def get_todos():
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT id, text, done, priority, due_date
+        FROM todos
+        ORDER BY id DESC
+    """)
+
+    rows = cursor.fetchall()
+
+    todos = [
+        {
+            "id": r[0],
+            "text": r[1],
+            "done": bool(r[2]),
+            "priority": r[3],
+            "due_date": r[4]
+        }
+        for r in rows
+    ]
+
     return todos
 
 
 @app.post("/todos")
 def add_todo(todo: Todo):
 
-    new_id = max([t["id"] for t in todos], default=0) + 1
+    conn = get_connection()
+    cursor = conn.cursor()
 
-    new_task = {
+    cursor.execute("""
+        INSERT INTO todos (text, done, priority, due_date, created_at)
+        VALUES (?, ?, ?, ?, ?)
+    """, (
+        todo.text,
+        0,
+        todo.priority,
+        todo.due_date,
+        time.time()
+    ))
+
+    conn.commit()
+
+    new_id = cursor.lastrowid
+
+    return {
         "id": new_id,
         "text": todo.text,
-        "done": False
+        "done": False,
+        "priority": todo.priority,
+        "due_date": todo.due_date
     }
-
-    todos.append(new_task)
-
-    return new_task
 
 
 @app.put("/todos/{todo_id}")
 def toggle_todo(todo_id: int):
 
-    for t in todos:
-        if t["id"] == todo_id:
-            t["done"] = not t["done"]
-            return t
+    conn = get_connection()
+    cursor = conn.cursor()
 
-    return {"error": "not found"}
+    cursor.execute("""
+        UPDATE todos
+        SET done = NOT done
+        WHERE id = ?
+    """, (todo_id,))
+
+    conn.commit()
+
+    cursor.execute("""
+        SELECT id, text, done, priority, due_date
+        FROM todos
+        WHERE id = ?
+    """, (todo_id,))
+
+    r = cursor.fetchone()
+
+    return {
+        "id": r[0],
+        "text": r[1],
+        "done": bool(r[2]),
+        "priority": r[3],
+        "due_date": r[4]
+    }
 
 
 @app.delete("/todos/{todo_id}")
 def delete_todo(todo_id: int):
 
-    global todos
-    todos = [t for t in todos if t["id"] != todo_id]
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        DELETE FROM todos
+        WHERE id = ?
+    """, (todo_id,))
+
+    conn.commit()
 
     return {"status": "deleted"}
+
+# Insight API
+@app.get("/insight")
+def get_insight(minutes_window: int = 3):
+    conn = get_connection()
+    end_time = time.time()
+    start_time = end_time - (minutes_window * 60)
+    result = generate_comprehensive_insight(conn, start_time, end_time)
+    return {"insight": result}

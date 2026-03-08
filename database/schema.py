@@ -78,6 +78,18 @@ def init_db(db_path: str = "aureon.db") -> None:
     );
     """)
 
+    # Todo's schema
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS todos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        text TEXT,
+        done INTEGER,
+        priority TEXT,
+        due_date TEXT,
+        created_at REAL
+    )
+    """)
+
     conn.commit()
     conn.close()
 
