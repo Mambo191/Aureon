@@ -6,19 +6,17 @@ interface Todo {
   id: number;
   text: string;
   done: boolean;
+  priority: "high" | "mid" | "low";
+  due_date?: string;
 }
 
-const initialTodos: Todo[] = [
-  { id: 1, text: "Review Q4 metrics report", done: false },
-  { id: 2, text: "Prepare sprint retrospective", done: true },
-  { id: 3, text: "Update design system docs", done: false },
-  { id: 4, text: "Code review: auth module", done: false },
-];
 
 const TodoList = () => {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [expanded, setExpanded] = useState(true);
   const [newTask, setNewTask] = useState("");
+  const [priority, setPriority] = useState<"high" | "mid" | "low">("mid");
+  const [dueDate, setDueDate] = useState("");
 
   useEffect(() => {
       fetch("http://localhost:8000/todos")
@@ -48,21 +46,27 @@ const TodoList = () => {
       setTodos((t) => t.filter((x) => x.id !== id));
   };
   const add = async () => {
-  if (!newTask.trim()) return;
+    if (!newTask.trim()) return;
 
-  const res = await fetch("http://localhost:8000/todos", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ text: newTask }),
-  });
+    const res = await fetch("http://localhost:8000/todos", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        text: newTask,
+        priority: priority,
+        due_date: dueDate
+      }),
+    });
 
-  const data = await res.json();
+    const data = await res.json();
 
-  setTodos((t) => [...t, data]);
-  setNewTask("");
-};
+    setTodos((t) => [...t, data]);
+    setNewTask("");
+    setDueDate("");
+    setPriority("mid");
+  };
 
   return (
     <div className="space-y-3">
@@ -94,13 +98,38 @@ const TodoList = () => {
               >
                 {todo.done && <div className="w-2 h-2 rounded-sm bg-primary" />}
               </button>
-              <span
-                className={`text-sm flex-1 transition-colors ${
-                  todo.done ? "line-through text-muted-foreground/50" : "text-foreground/80"
-                }`}
-              >
-                {todo.text}
-              </span>
+
+              <div className="flex flex-col flex-1">
+                <span
+                  className={`text-sm ${
+                    todo.done ? "line-through text-muted-foreground/50" : "text-foreground/80"
+                  }`}
+                >
+                  {todo.text}
+                </span>
+
+                <div className="flex gap-2 text-xs text-muted-foreground">
+
+                  <span
+                    className={`px-2 py-0.5 rounded ${
+                      todo.priority === "high"
+                        ? "bg-red-500/20 text-red-400"
+                        : todo.priority === "mid"
+                        ? "bg-yellow-500/20 text-yellow-400"
+                        : "bg-green-500/20 text-green-400"
+                    }`}
+                  >
+                    {todo.priority}
+                  </span>
+
+                  {todo.due_date && (
+                    <span>
+                      {new Date(todo.due_date).toLocaleString()}
+                    </span>
+                  )}
+
+                </div>
+              </div>
               <button
                 onClick={() => remove(todo.id)}
                 className="opacity-0 group-hover:opacity-100 transition-opacity"
@@ -111,17 +140,44 @@ const TodoList = () => {
           ))}
       </AnimatePresence>
 
-      <div className="flex gap-2 pt-1">
+      <div className="flex flex-col gap-2 pt-1">
+
         <input
           value={newTask}
           onChange={(e) => setNewTask(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && add()}
           placeholder="Add task..."
-          className="flex-1 text-sm bg-secondary/50 rounded-lg px-3 py-1.5 border border-border/40 focus:border-primary/40 focus:outline-none placeholder:text-muted-foreground/40"
+          className="text-sm bg-secondary/50 rounded-lg px-3 py-1.5 border border-border/40 focus:border-primary/40 focus:outline-none"
         />
-        <button onClick={add} className="p-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 transition-colors">
-          <Plus className="w-4 h-4 text-primary" />
-        </button>
+
+        <div className="flex gap-2">
+
+          <select
+            value={priority}
+            onChange={(e) => setPriority(e.target.value as "high" | "mid" | "low")}
+            className="text-xs bg-secondary/50 rounded-lg px-2 py-1 border border-border/40"
+          >
+            <option value="high">High</option>
+            <option value="mid">Mid</option>
+            <option value="low">Low</option>
+          </select>
+
+          <input
+            type="datetime-local"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            className="text-xs bg-secondary/50 rounded-lg px-2 py-1 border border-border/40"
+          />
+
+          <button
+            onClick={add}
+            className="p-1.5 rounded-lg bg-primary/15 hover:bg-primary/25"
+          >
+            <Plus className="w-4 h-4 text-primary" />
+          </button>
+
+        </div>
+
       </div>
     </div>
   );

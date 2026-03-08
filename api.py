@@ -166,4 +166,9 @@ def get_insight(minutes_window: int = 3):
     end_time = time.time()
     start_time = end_time - (minutes_window * 60)
     result = generate_comprehensive_insight(conn, start_time, end_time)
-    return {"insight": result}
+    return {
+        "insight": result["insight"],
+        "state": result["detected_state"]["state"],
+        "confidence": result["detected_state"]["confidence"],
+        "metrics": result["current_metrics"]
+    }
