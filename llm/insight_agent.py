@@ -106,7 +106,8 @@ Reasoning:
 Rules:
 - 2 to 3 sentences
 - Honest
-- No invented activity
+- You MUST only reference activities present in the session data.
+- If data is unclear, say so instead of guessing.
 """
 
     response = requests.post(
@@ -140,4 +141,4 @@ def get_insight(analysis_payload: dict, fallback_text: str) -> str:
         return llm_reflection(brain_state)
     except Exception as e:
         print(f"[LLM FALLBACK] Cloud failed -> {e}")
-        return generate_local_insight(sessions)
+        return generate_local_insight(brain_state)

@@ -419,7 +419,7 @@ def get_recent_baseline(conn: sqlite3.Connection, hours_back: int = BASELINE_WIN
 
 def compare_current_vs_baseline(
     conn: sqlite3.Connection,
-    current_minutes: int = 3
+    current_minutes: int = 30
 ) -> ComparisonMetrics:
     """
     Compare current metrics with available baseline (recent data).
@@ -440,8 +440,6 @@ def compare_current_vs_baseline(
     current_typing_intensity = compute_typing_intensity(cadence_logs, current_minutes)
     current_friction_score = compute_friction_score(cadence_logs)
     current_focus_stability = compute_focus_stability(activity_logs, current_minutes)
-
-    # print(current_typing_intensity, current_focus_stability, current_friction_score)
 
     current_values = {
         'typing_intensity': current_typing_intensity,
@@ -837,7 +835,7 @@ def generate_enhanced_insight(
 
     return " ".join(insight_parts)
 
-def has_recent_activity(conn, minutes=5):
+def has_recent_activity(conn, minutes=30):
     cursor = conn.cursor()
     cutoff = time.time() - (minutes * 60)
 
@@ -949,13 +947,6 @@ def generate_comprehensive_insight(
         'timestamp': time.time()
     }
 
-def get_metrics(start_time: Optional[float] = None, end_time: Optional[float] = None):
-    conn = db.get_connection()
-    try:
-        result = generate_comprehensive_insight(conn, start_time=start_time, end_time=end_time)
-        return result
-    finally:
-        conn.close()
 
 
 
@@ -969,6 +960,12 @@ def run():
     print(f"State: {result['detected_state']['state']}")
     print(f"Insight: {result['insight']}")
     print(f"Recommendations: {result['detected_state']['recommendations']}")
+
+def get_insight_api():
+    conn = db.get_connection()
+    end_time = time.time()
+    start_time = end_time - (100 * 60)
+    return generate_comprehensive_insight(conn, start_time, end_time)
 
 if __name__ == "__main__":
     run()

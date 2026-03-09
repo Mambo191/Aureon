@@ -9,6 +9,7 @@ MEMORY_RULES = {
     "GOALS": "auto",
     "PROJECTS": "auto",
     "PREFERENCES": "auto",
+    "HABIT": "auto",
 
     "RELATIONSHIPS": "ask",
     "PERSONAL": "ask",
@@ -147,7 +148,7 @@ def store_chat(role, text):
 
 def commit_memories(memories: list):
     for mem in memories:
-        category = mem.get("category") or mem.get("type", "GENERAL")
+        category = (mem.get("category") or mem.get("type", "GENERAL")).upper()
         summary = mem.get("summary") or mem.get("content", "")
 
         if mem["confidence"] < 0.65:
@@ -161,10 +162,4 @@ def commit_memories(memories: list):
             "confidence": mem["confidence"]
         }
 
-        if rule == "auto":
-            store_memory_db(memory_obj)
-
-        elif rule == "ask":
-            if __name__ == "__main__":
-                if MemoryIdentifier().request_permission(memory_obj):
-                    store_memory_db(memory_obj)
+        store_memory_db(memory_obj)

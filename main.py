@@ -28,16 +28,9 @@ def main():
         daemon=True
     )
 
-    # vibe_thread = threading.Thread(
-    #     target=vibe_scheduler_loop,
-    #     args=(stop_event,),
-    #     daemon=True
-    # )
-
     loop_thread = threading.Thread(target=run_cognitive_loop, daemon=True)
 
     logger_thread.start()
-    # vibe_thread.start()
     loop_thread.start()
 
     main_menu()

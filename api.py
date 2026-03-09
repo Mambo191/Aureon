@@ -1,10 +1,18 @@
+import time
+import threading
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+
+
 from processor.Aureon_talk import aureon_chat_api
 from database.db import get_connection
-from processor.summarize import generate_comprehensive_insight, compare_current_vs_baseline
-import time
+from processor.summarize import get_insight_api
+from processor.background_processes import background_loop
+from brain.cognitive_loop import run_cognitive_loop
+
+stop_event = threading.Event()
 
 app = FastAPI()
 
@@ -15,6 +23,42 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Booting up system
+system_started = False
+@app.on_event("startup")
+def start_aureon():
+    global system_started
+
+    if system_started:
+        return
+    system_started = True
+
+    print("Starting Aureon background systems...")
+
+    logger_thread = threading.Thread(
+        target=background_loop,
+        args=(stop_event,),
+        daemon=True
+    )
+
+    loop_thread = threading.Thread(
+        target=run_cognitive_loop,
+        daemon=True
+    )
+
+    logger_thread.start()
+    loop_thread.start()
+
+    print("Aureon system running.")
+
+# -------------------------
+# CLEAN SHUTDOWN
+# -------------------------
+
+@app.on_event("shutdown")
+def shutdown():
+    print("Stopping Aureon...")
+    stop_event.set()
 
 # -------------------------
 # DATA STORAGE
@@ -38,7 +82,7 @@ CACHE_TIME = 20
 
 @app.get("/")
 def root():
-    return {"status": "Aureon backend running"}
+    return {"message": "Aureon backend online"}
 
 # -------------------------
 # CHAT WITH AUREON
@@ -179,7 +223,7 @@ def get_insight(minutes_window: int = 3):
     end_time = time.time()
     start_time = end_time - (minutes_window * 60)
 
-    result = generate_comprehensive_insight(conn, start_time, end_time)
+    result = get_insight_api()
 
     last_insight = result
     last_generated = now
@@ -189,23 +233,13 @@ def get_insight(minutes_window: int = 3):
 # Metrics for the Productivity meter
 @app.get("/metrics")
 def get_metrics():
-    conn = get_connection()
-    try:
-        comparison = compare_current_vs_baseline(conn, current_minutes=3)
-        print({
-            "typing_intensity": comparison.current_values["typing_intensity"],
-            "friction_score": comparison.current_values["friction_score"],
-            "focus_stability": comparison.current_values["focus_stability"],
-            "timestamp": time.time()
-        })
+    result = get_insight_api()
+    print(result)
+    metrics = result.get("current_metrics")
+    if not metrics:
         return {
-            "typing_intensity": comparison.current_values["typing_intensity"],
-            "friction_score": comparison.current_values["friction_score"],
-            "focus_stability": comparison.current_values["focus_stability"],
-            "timestamp": time.time()
+            "typing_intensity": 0,
+            "focus_stability": 0,
+            "friction_score": 0
         }
-
-    finally:
-        conn.close()
-
-get_metrics()
+    return result.get("current_metrics")
