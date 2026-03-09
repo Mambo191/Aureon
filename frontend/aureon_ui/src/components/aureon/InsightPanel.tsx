@@ -1,66 +1,71 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from "react"
 
 const InsightPanel = () => {
 
-  const [insight, setInsight] = useState("Loading insight...");
-  const [state, setState] = useState("");
-  const [confidence, setConfidence] = useState(0);
+  const [insight,setInsight] = useState("Loading insight...")
 
-  useEffect(() => {
+  useEffect(()=>{
 
-    const load = () => {
-      fetch("http://localhost:8000/insight")
-        .then(res => res.json())
-        .then(data => {
-          setInsight(data.insight);
-          setState(data.state);
-          setConfidence(data.confidence);
-        })
-        .catch(() => setInsight("⚠️ Could not load insight"));
-    };
+    const loadInsight = async () => {
 
-    load();
-    const interval = setInterval(load, 15000);
+      try {
 
-    return () => clearInterval(interval);
+        const res = await fetch("http://localhost:8000/insight")
+        const data = await res.json()
 
-  }, []);
+        setInsight(data?.insight || "No insight available")
 
-  return (
-    <div className="space-y-3">
+      } catch {
 
-      <div className="text-sm leading-relaxed">
-        💡 {insight}
-      </div>
+        setInsight("Insight failed to load")
 
-      <div className="flex gap-2 flex-wrap">
+      }
 
-        {state === "flow_state" && (
-          <span className="text-xs px-2 py-1 rounded-full bg-green-500/10 text-green-400">
-            🚀 Flow State
-          </span>
-        )}
+    }
 
-        {state === "distracted" && (
-          <span className="text-xs px-2 py-1 rounded-full bg-yellow-500/10 text-yellow-400">
-            ⚡ Context Switching
-          </span>
-        )}
+    loadInsight()
+    const interval = setInterval(loadInsight, 60000)
 
-        {state === "idle" && (
-          <span className="text-xs px-2 py-1 rounded-full bg-blue-500/10 text-blue-400">
-            💤 Low Activity
-          </span>
-        )}
+    return () => clearInterval(interval)
 
-        <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary">
-          🧠 Confidence {Math.round(confidence * 100)}%
-        </span>
+  },[])
+
+  const lines = insight.split("\n")
+
+  return(
+
+    <div className="p-4 rounded-xl bg-secondary/40 backdrop-blur-md">
+
+      <h2 className="text-lg font-semibold mb-3">
+        🧠 AI Productivity Insight
+      </h2>
+
+      <div className="space-y-1 text-sm">
+
+        {lines.map((line,i)=>{
+
+          if(line.includes("INSIGHT"))
+            return <div key={i} className="text-yellow-400 font-semibold">{line}</div>
+
+          if(line.includes("METRICS"))
+            return <div key={i} className="text-blue-400 font-semibold">{line}</div>
+
+          if(line.includes("STATE"))
+            return <div key={i} className="text-purple-400 font-semibold">{line}</div>
+
+          if(line.includes("STATISTICS"))
+            return <div key={i} className="text-green-400 font-semibold">{line}</div>
+
+          return <div key={i}>{line}</div>
+
+        })}
 
       </div>
 
     </div>
-  );
-};
 
-export default InsightPanel;
+  )
+
+}
+
+export default InsightPanel

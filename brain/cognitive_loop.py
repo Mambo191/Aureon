@@ -26,12 +26,8 @@ def run_cognitive_loop():
             # 2️⃣ Analyze behavior
             brain_state = process_logs(raw_logs, confirm_memories=False)
 
-            # 3️⃣ Learn from behavior
-            brain_state = process_logs(raw_logs, confirm_memories=False)
-
             commit_memories(brain_state["memories"])
 
-            # 4️⃣ Generate insight
             insight = brain_state["insight"]
 
             print(f"[AUREON INSIGHT] {insight}")

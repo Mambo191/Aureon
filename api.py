@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from processor.Aureon_talk import aureon_chat_api
 from database.db import get_connection
-from processor.summarize import generate_comprehensive_insight
+from processor.summarize import generate_comprehensive_insight, compare_current_vs_baseline
 import time
 
 app = FastAPI()
@@ -28,9 +28,9 @@ class Todo(BaseModel):
     priority: str = "medium"
     due_date: str | None = None
 
-todos = []
-
-chat_history = []
+last_insight = None
+last_generated = 0
+CACHE_TIME = 20
 
 # -------------------------
 # ROOT
@@ -50,6 +50,7 @@ def chat(msg: ChatMessage):
     response = aureon_chat_api(conn, msg.message)
     if response is None:
         response = "Aureon didn't respond"
+    conn.close()
     return {"response": response}
 
 # -------------------------
@@ -79,6 +80,7 @@ def get_todos():
         }
         for r in rows
     ]
+    conn.close()
 
     return todos
 
@@ -103,7 +105,7 @@ def add_todo(todo: Todo):
     conn.commit()
 
     new_id = cursor.lastrowid
-
+    conn.close()
     return {
         "id": new_id,
         "text": todo.text,
@@ -134,6 +136,7 @@ def toggle_todo(todo_id: int):
     """, (todo_id,))
 
     r = cursor.fetchone()
+    conn.close()
 
     return {
         "id": r[0],
@@ -156,19 +159,53 @@ def delete_todo(todo_id: int):
     """, (todo_id,))
 
     conn.commit()
+    conn.close()
 
     return {"status": "deleted"}
 
 # Insight API
 @app.get("/insight")
 def get_insight(minutes_window: int = 3):
+
+    global last_insight, last_generated
+
+    now = time.time()
+
+    if last_insight and now - last_generated < CACHE_TIME:
+        return last_insight
+
     conn = get_connection()
+
     end_time = time.time()
     start_time = end_time - (minutes_window * 60)
+
     result = generate_comprehensive_insight(conn, start_time, end_time)
-    return {
-        "insight": result["insight"],
-        "state": result["detected_state"]["state"],
-        "confidence": result["detected_state"]["confidence"],
-        "metrics": result["current_metrics"]
-    }
+
+    last_insight = result
+    last_generated = now
+    conn.close()
+    return last_insight
+
+# Metrics for the Productivity meter
+@app.get("/metrics")
+def get_metrics():
+    conn = get_connection()
+    try:
+        comparison = compare_current_vs_baseline(conn, current_minutes=3)
+        print({
+            "typing_intensity": comparison.current_values["typing_intensity"],
+            "friction_score": comparison.current_values["friction_score"],
+            "focus_stability": comparison.current_values["focus_stability"],
+            "timestamp": time.time()
+        })
+        return {
+            "typing_intensity": comparison.current_values["typing_intensity"],
+            "friction_score": comparison.current_values["friction_score"],
+            "focus_stability": comparison.current_values["focus_stability"],
+            "timestamp": time.time()
+        }
+
+    finally:
+        conn.close()
+
+get_metrics()

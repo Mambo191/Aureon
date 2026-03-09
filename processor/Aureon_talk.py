@@ -1,14 +1,17 @@
 from groq import Groq
 import json
 import os
+import requests
 from brain.pipeline import route_transcript
 from brain.pipeline import process_logs
 from database.db import get_connection
 from brain.memory_engine import store_chat
+from processor.check_processes import is_my_device_online
 
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 MODEL = "llama-3.1-8b-instant"
+OLLAMA_MODEL = "smollm2:135m"
 
 def get_current_window_context(conn):
     cursor = conn.cursor()
@@ -120,6 +123,16 @@ def chat_with_aureon(conn, user_input: str, history: list, brain_state: dict) ->
     messages.append({"role": "user", "content": user_input})
 
     try:
+        # if not is_my_device_online():
+        #     response = requests.post(
+        #         "http://localhost:11434/api/generate",
+        #         json={
+        #             "model": OLLAMA_MODEL,
+        #             "prompt": system_prompt,
+        #             "stream": False
+        #         }
+        #     )
+        #     return response.json()["response"].strip()
         completion = client.chat.completions.create(
             model=MODEL,
             messages=messages,
@@ -139,6 +152,23 @@ def chat_with_aureon(conn, user_input: str, history: list, brain_state: dict) ->
         print("LLM error:", e)
         return "My brain is buffering right now 😭 but I'm still tracking your productivity."
 
+
+def offline_response(msg: str):
+
+    prompt = f"""
+
+"""
+
+    response = requests.post(
+        "http://localhost:11434/api/generate",
+        json={
+            "model": OLLAMA_MODEL,
+            "prompt": prompt,
+            "stream": False
+        }
+    )
+
+    return response.json()["response"].strip()
 
 def aureon_chat_loop(conn):
     print("\n  🧠 Aureon ready. Type 'exit' to return.\n")

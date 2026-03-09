@@ -140,4 +140,4 @@ def get_insight(analysis_payload: dict, fallback_text: str) -> str:
         return llm_reflection(brain_state)
     except Exception as e:
         print(f"[LLM FALLBACK] Cloud failed -> {e}")
-        return generate_local_insight(sessions, reasoning_text)
+        return generate_local_insight(sessions)

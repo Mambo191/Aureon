@@ -441,6 +441,8 @@ def compare_current_vs_baseline(
     current_friction_score = compute_friction_score(cadence_logs)
     current_focus_stability = compute_focus_stability(activity_logs, current_minutes)
 
+    # print(current_typing_intensity, current_focus_stability, current_friction_score)
+
     current_values = {
         'typing_intensity': current_typing_intensity,
         'friction_score': current_friction_score,
@@ -920,8 +922,10 @@ def generate_comprehensive_insight(
 
 
     if USE_LLM:
-        insight = get_insight(analysis_payload, insight)
-
+        try:
+            insight = get_insight(analysis_payload, insight)
+        except Exception:
+            pass
     # Return comprehensive result
     return {
         'current_metrics': comparison.current_values,

@@ -165,5 +165,6 @@ def commit_memories(memories: list):
             store_memory_db(memory_obj)
 
         elif rule == "ask":
-            if MemoryIdentifier().request_permission(memory_obj):
-                store_memory_db(memory_obj)
+            if __name__ == "__main__":
+                if MemoryIdentifier().request_permission(memory_obj):
+                    store_memory_db(memory_obj)
