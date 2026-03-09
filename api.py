@@ -15,6 +15,15 @@ from brain.cognitive_loop import run_cognitive_loop
 stop_event = threading.Event()
 
 app = FastAPI()
+latest_metrics = None
+
+def analysis_loop():
+
+    global latest_metrics
+
+    while True:
+        latest_metrics = get_insight_api()
+        time.sleep(15)
 
 # Allow frontend
 app.add_middleware(
@@ -233,13 +242,57 @@ def get_insight(minutes_window: int = 3):
 # Metrics for the Productivity meter
 @app.get("/metrics")
 def get_metrics():
-    result = get_insight_api()
-    print(result)
-    metrics = result.get("current_metrics")
-    if not metrics:
-        return {
-            "typing_intensity": 0,
-            "focus_stability": 0,
-            "friction_score": 0
-        }
-    return result.get("current_metrics")
+
+    result = latest_metrics
+
+    return {
+        "typing_intensity": result["current_metrics"].get("typing_intensity"),
+        "friction_score": result["current_metrics"].get("friction_score"),
+        "focus_stability": result["current_metrics"].get("focus_stability"),
+
+        "baseline_level": result["baseline_level"],
+        "state": result["detected_state"]["state"],
+        "confidence": result["detected_state"]["confidence"],
+
+        "recommendations": result["detected_state"]["recommendations"],
+
+        "baseline_metrics": result["baseline_metrics"],
+        "deltas": result["comparison"]["deltas"],
+        "percent_changes": result["comparison"]["percent_changes"]
+    }
+
+# App Usage
+@app.get("/app_usage")
+def get_app_usage():
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT app_name, SUM(duration)
+        FROM activity_logs
+        WHERE CAST(timestamp AS REAL) >= ?
+        GROUP BY app_name
+        ORDER BY SUM(duration) DESC
+        LIMIT 5
+    """, (time.time() - 3600 * 6,))  # last 6 hours
+
+    rows = cursor.fetchall()
+
+    conn.close()
+
+    total = sum(r[1] for r in rows)
+
+    apps = []
+
+    for name, seconds in rows:
+
+        percent = (seconds / total) * 100 if total else 0
+
+        apps.append({
+            "name": name,
+            "seconds": seconds,
+            "percent": percent
+        })
+
+    return apps

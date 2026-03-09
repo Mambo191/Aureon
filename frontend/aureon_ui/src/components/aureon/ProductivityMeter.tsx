@@ -10,31 +10,25 @@ const ProductivityMeter = () => {
 
   useEffect(() => {
 
-    const load = () => {
+    const load = async()=>{
 
-      fetch("http://localhost:8000/metrics")
-        .then(res => res.json())
-        .then(data => {
+      const res = await fetch("http://localhost:8000/metrics")
+      const data = await res.json()
 
-          const stability = data.focus_stability || 0;
+      const percent = Math.round((data.focus_stability || 0) * 10)
 
-          const percent = Math.min(100, Math.round(stability * 4));
+      setFocusPercent(percent)
 
-          setFocusPercent(percent);
+      setTyping(data.typing_intensity || 0)
 
-          const focused = (percent / 100) * 6;
-          const distracted = 6 - focused;
+      setFriction(data.friction_score || 0)
 
-          setFocusedHours(focused.toFixed(1));
-          setDistractedHours(distracted.toFixed(1));
+      setHistory(h=>[
+        ...h.slice(-30),
+        {value:percent}
+      ])
 
-          setHistory(h => [
-            ...h.slice(-20),
-            { value: percent }
-          ]);
-
-        });
-    };
+    }
 
     load();
     const interval = setInterval(load, 10000);
@@ -71,6 +65,20 @@ const ProductivityMeter = () => {
       <div className="flex justify-between text-xs text-muted-foreground">
         <span>{focusedHours}h focused</span>
         <span>{distractedHours}h distracted</span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 text-xs">
+
+        <div className="bg-secondary p-2 rounded">
+          <div>Typing Intensity</div>
+          <div className="font-mono">{typing.toFixed(1)}</div>
+        </div>
+
+        <div className="bg-secondary p-2 rounded">
+          <div>Friction</div>
+          <div className="font-mono">{friction.toFixed(3)}</div>
+        </div>
+
       </div>
 
     </div>
