@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Activity, Minimize2, LayoutGrid, X, GripHorizontal, BarChart3, ListTodo, Brain, Timer, Monitor, MessageCircle, Sun, Zap, Check } from "lucide-react";
+import { Activity, Minimize2, LayoutGrid, X, GripHorizontal, BarChart3, ListTodo, Brain, Timer, Monitor, MessageCircle, Sun, Zap, Check, Clock, Cpu } from "lucide-react";
 import ProductivityMeter from "@/components/aureon/ProductivityMeter";
 import TodoList from "@/components/aureon/TodoList";
 import InsightPanel from "@/components/aureon/InsightPanel";
@@ -10,6 +10,8 @@ import MiniChat from "@/components/aureon/MiniChat";
 import QuickActions from "@/components/aureon/QuickActions";
 import BrightnessControl from "@/components/aureon/BrightnessControl";
 import DynamicIsland from "@/components/aureon/DynamicIsland";
+import SystemStatus from "@/components/aureon/SystemStatus";
+import ClockWidget from "@/components/aureon/ClockWidget"
 
 interface WidgetDef {
   id: string;
@@ -30,6 +32,8 @@ const WIDGETS: WidgetDef[] = [
   { id: "chat", label: "Aureon Chat", icon: MessageCircle, content: <MiniChat />, defaultPos: { x: 400, y: TOP_BAR_HEIGHT + 520 } },
   { id: "brightness", label: "Brightness Control", icon: Sun, content: <BrightnessControl />, defaultPos: { x: 760, y: TOP_BAR_HEIGHT + 10 } },
   { id: "quick-actions", label: "Quick Actions", icon: Zap, content: <QuickActions />, defaultPos: { x: 760, y: TOP_BAR_HEIGHT + 260 } },
+  { id: "clock", label: "Clock", icon: Clock, content: <ClockWidget />, defaultPos: { x: 760, y: TOP_BAR_HEIGHT + 520 } },
+  { id: "system-status", label: "System Status", icon: Cpu, content: <SystemStatus />,  defaultPos: { x: 1120, y: TOP_BAR_HEIGHT + 10 } },
 ];
 
 const STORAGE_KEY = "aureon-widget-state";

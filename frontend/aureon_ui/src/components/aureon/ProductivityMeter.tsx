@@ -6,7 +6,10 @@ const ProductivityMeter = () => {
   const [focusPercent, setFocusPercent] = useState(0);
   const [focusedHours, setFocusedHours] = useState(0);
   const [distractedHours, setDistractedHours] = useState(0);
+  const [typing, setTyping] = useState(0)
+  const [friction, setFriction] = useState(0)
   const [history, setHistory] = useState<any[]>([]);
+
 
   useEffect(() => {
 

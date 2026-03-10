@@ -10,7 +10,8 @@ import {
   Sun,
   Zap,
   Check,
-  Clock
+  Clock,
+  Cpu
 } from "lucide-react";
 import type { WidgetState } from "@/hooks/useWidgetManager";
 
@@ -23,7 +24,8 @@ const WIDGET_ICONS: Record<string, React.ElementType> = {
   chat: MessageCircle,
   brightness: Sun,
   "quick-actions": Zap,
-  clock: Clock
+  clock: Clock,
+  "system-status": Cpu,
 };
 
 interface WidgetMenuProps {

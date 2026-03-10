@@ -16,7 +16,9 @@ export type WidgetId =
   | "app-usage"
   | "chat"
   | "brightness"
-  | "quick-actions";
+  | "quick-actions"
+  | "clock"
+  | "system-status";
 
 const DEFAULT_WIDGETS: WidgetState[] = [
   { id: "productivity", label: "Productivity Meter", isOpen: false, position: { x: 60, y: 80 }, size: { width: 340, height: 200 } },
@@ -24,9 +26,11 @@ const DEFAULT_WIDGETS: WidgetState[] = [
   { id: "insights", label: "Insight Panel", isOpen: false, position: { x: 780, y: 80 }, size: { width: 340, height: 200 } },
   { id: "focus-timer", label: "Focus Timer", isOpen: false, position: { x: 60, y: 340 }, size: { width: 340, height: 320 } },
   { id: "app-usage", label: "App Usage", isOpen: false, position: { x: 420, y: 420 }, size: { width: 340, height: 220 } },
-  { id: "chat", label: "Aureon Chat", isOpen: false, position: { x: 780, y: 300 }, size: { width: 340, height: 320 } },
+  { id: "chat", label: "Aureon Chat", isOpen: false, position: { x: 780, y: 500 }, size: { width: 340, height: 320 } },
   { id: "brightness", label: "Brightness Control", isOpen: false, position: { x: 60, y: 680 }, size: { width: 340, height: 180 } },
   { id: "quick-actions", label: "Quick Actions", isOpen: false, position: { x: 420, y: 660 }, size: { width: 340, height: 200 } },
+  { id: "clock", label: "Clock", isOpen: false, position: { x: 60, y: 420}, size: {width: 340, height: 200}},
+  { id: "system-status", label: "System Status", isOpen: false, position: { x: 780, y: 520 }, size: { width: 320, height: 180 } }
 ];
 
 const STORAGE_KEY = "aureon-widgets";

@@ -391,7 +391,10 @@ def get_recent_baseline(conn: sqlite3.Connection, hours_back: int = BASELINE_WIN
     if baseline_cadence:
         # Calculate average intensity per hour, then convert to per minute
         total_keystrokes = sum(log[1] for log in baseline_cadence)
-        baseline_intensity = total_keystrokes / hours_back / 60 if hours_back > 0 else None
+        baseline_intensity = compute_typing_intensity(
+            baseline_cadence,
+            hours_back * 60
+        )
 
         total_backspaces = sum(log[2] for log in baseline_cadence)
         if total_keystrokes > 0:
@@ -477,6 +480,7 @@ def compare_current_vs_baseline(
 
             if baseline_val != 0:
                 percent_change = (delta / baseline_val) * 100
+                percent_change = max(min(percent_change, 300), -300)
             else:
                 percent_change = 100.0 if current != 0 else 0.0
 

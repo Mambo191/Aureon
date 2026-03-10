@@ -55,8 +55,14 @@ def start_aureon():
         daemon=True
     )
 
+    analysis_thread = threading.Thread(
+        target=analysis_loop,
+        daemon=True
+    )
+
     logger_thread.start()
     loop_thread.start()
+    analysis_thread.start()
 
     print("Aureon system running.")
 
@@ -242,6 +248,11 @@ def get_insight(minutes_window: int = 3):
 # Metrics for the Productivity meter
 @app.get("/metrics")
 def get_metrics():
+
+    global latest_metrics
+
+    if latest_metrics is None:
+        latest_metrics = get_insight_api()
 
     result = latest_metrics
 
