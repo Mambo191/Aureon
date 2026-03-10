@@ -47,3 +47,7 @@ user|Hey chat just fixed the backend n frontend connecton man am so happy fr lik
 assistant|Congrats on getting the backend and frontend connected, that's a big milestone! I'm glad I could help, even if it was just a chat. You know, it's all about celebrating small wins, and this is definitely a major one. Now, about connecting the rest... what's left to tackle? Want to walk me through your to-do list and see if I can offer any advice or suggestions?
 user|I gotta make u see my todo's as well fr for some smart suggestions fr
 assistant|I get it now, you want to share your to-do list with me, so I can give you some smart suggestions. Go ahead and share it, I'm all ears (or rather, all text). What's on your plate?
+user|Hey
+assistant|It seems we're back to square one! You said "hey" again, but I'm still waiting to see your to-do list. Want to share it now?
+user|Hey man like hey type shit
+assistant|I think I get the idea. You're a bit casual, and you're having a good day. Alright, let's focus on that to-do list. You mentioned earlier that you wanted to connect the rest of your project. What specific tasks do you need to tackle next?

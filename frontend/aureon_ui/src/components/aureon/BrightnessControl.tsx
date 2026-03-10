@@ -3,7 +3,16 @@ import { motion } from "framer-motion";
 import { Sun, SunDim } from "lucide-react";
 
 const BrightnessControl = () => {
-  const [brightness, setBrightness] = useState(100);
+  const [brightness,setBrightness]=useState(100)
+  const setSystemBrightness=async(v:number)=>{
+
+    await fetch("http://localhost:8000/set_brightness",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({value:v})
+    })
+
+    }
 
   return (
     <div className="space-y-4">
@@ -33,7 +42,11 @@ const BrightnessControl = () => {
           min="0"
           max="100"
           value={brightness}
-          onChange={(e) => setBrightness(Number(e.target.value))}
+          onChange={(e)=>{
+            const v=Number(e.target.value)
+            setBrightness(v)
+            setSystemBrightness(v)
+          }}
           className="absolute inset-0 w-full opacity-0 cursor-pointer"
         />
       </div>
@@ -54,6 +67,20 @@ const BrightnessControl = () => {
         }}
       >
         <span className="text-xs text-muted-foreground">Preview</span>
+      </div>
+      <div className="flex gap-2">
+
+        {["blue","purple","cyan","green"].map(c=>(
+
+        <button
+        key={c}
+        onClick={()=>document.documentElement.dataset.theme=c}
+        className="w-6 h-6 rounded-full"
+        style={{background:c}}
+        />
+
+        ))}
+
       </div>
     </div>
   );

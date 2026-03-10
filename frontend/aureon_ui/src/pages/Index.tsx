@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Activity, Minimize2, LayoutGrid, X, GripHorizontal, BarChart3, ListTodo, Brain, Timer, Monitor, MessageCircle, Sun, Zap, Check, Clock, Cpu } from "lucide-react";
+import { Activity, Minimize2, LayoutGrid, X, GripHorizontal, BarChart3, ListTodo, Brain, Timer, Monitor, MessageCircle, Sun, Zap, Check, Clock, Cpu, Laptop, LightBulb, Tv, Network, Radar } from "lucide-react";
 import ProductivityMeter from "@/components/aureon/ProductivityMeter";
 import TodoList from "@/components/aureon/TodoList";
 import InsightPanel from "@/components/aureon/InsightPanel";
@@ -12,6 +12,11 @@ import BrightnessControl from "@/components/aureon/BrightnessControl";
 import DynamicIsland from "@/components/aureon/DynamicIsland";
 import SystemStatus from "@/components/aureon/SystemStatus";
 import ClockWidget from "@/components/aureon/ClockWidget"
+import CognitiveActivity from "@/components/aureon/CognitiveActivity"
+import NeuralTimeLine from "@/components/aureon/NeuralTimeLine"
+import ContextSwitch from "@/components/aureon/ContextSwitch"
+import CognitiveLoad from "@/components/aureon/CognitiveLoad"
+import AttentionRadar from "@/components/aureon/AttentionRadar"
 
 interface WidgetDef {
   id: string;
@@ -34,6 +39,11 @@ const WIDGETS: WidgetDef[] = [
   { id: "quick-actions", label: "Quick Actions", icon: Zap, content: <QuickActions />, defaultPos: { x: 760, y: TOP_BAR_HEIGHT + 260 } },
   { id: "clock", label: "Clock", icon: Clock, content: <ClockWidget />, defaultPos: { x: 760, y: TOP_BAR_HEIGHT + 520 } },
   { id: "system-status", label: "System Status", icon: Cpu, content: <SystemStatus />,  defaultPos: { x: 1120, y: TOP_BAR_HEIGHT + 10 } },
+  {id:"cognitive", label:"Neural Activity", icon:Network, content:<CognitiveActivity/>, defaultPos:{x:1120,y:400} },
+  {id: "neural-timeline", label: "Neural TimeLine", icon: Activity, content: <NeuralTimeLine />, defaultPos: {x:1120, y:520}},
+  {id: "context-switch", label: "ContextSwitch", icon: Tv, content: <ContextSwitch/>, defaultPos:{x: 1480, y: 10}},
+  { id:"cognitive-load", label:"Cognitive Load",  icon:Laptop,  content:<CognitiveLoad/>,  defaultPos:{x:1480,y:260}},
+  { id:"attention-radar",  label:"Attention Radar", icon:Radar, content:<AttentionRadar/>, defaultPos:{x:1480,y:520}},
 ];
 
 const STORAGE_KEY = "aureon-widget-state";

@@ -23,6 +23,7 @@ const SystemStatus = () => {
     return ()=>clearInterval(interval)
 
   },[])
+  const stateText = state ? state.replace("_"," ") : "Unknown"
 
   return(
 
@@ -40,7 +41,7 @@ const SystemStatus = () => {
       </div>
 
       <div className="text-lg font-semibold">
-        {state.replace("_"," ")}
+        {stateText}
       </div>
 
       <div className="text-xs text-muted-foreground">

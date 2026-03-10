@@ -4,6 +4,8 @@ import threading
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+import psutil
+import random
 
 
 from processor.Aureon_talk import aureon_chat_api
@@ -307,3 +309,155 @@ def get_app_usage():
         })
 
     return apps
+
+@app.get("/system_status")
+def system_status():
+
+    global latest_metrics
+
+    cpu = psutil.cpu_percent()
+    ram = psutil.virtual_memory().percent
+
+    if latest_metrics is None:
+        latest_metrics = get_insight_api()
+
+    state = latest_metrics["detected_state"]["state"]
+    confidence = latest_metrics["detected_state"]["confidence"]
+
+    return {
+        "cpu": cpu,
+        "ram": ram,
+        "state": state,
+        "confidence": confidence
+    }
+
+@app.get("/focus_state")
+def focus_state():
+
+    global latest_metrics
+
+    if latest_metrics is None:
+        latest_metrics = get_insight_api()
+
+    state = latest_metrics["detected_state"]["state"]
+    confidence = latest_metrics["detected_state"]["confidence"]
+
+    return {
+        "focused": state == "flow_state",
+        "score": int(confidence * 100),
+        "state": state
+    }
+
+@app.post("/set_brightness")
+def set_brightness(data:dict):
+
+    val=data.get("value",100)
+
+    import screen_brightness_control as sbc
+    sbc.set_brightness(val)
+
+    return {"ok":True}
+
+@app.get("/cognitive_state")
+def cognitive_state():
+    global latest_metrics
+
+    if latest_metrics is None:
+        latest_metrics = get_insight_api()
+
+    state = latest_metrics["detected_state"]["state"]
+    confidence = latest_metrics["detected_state"]["confidence"]
+
+    return {
+        "state": state,
+        "confidence": confidence,
+        "focus": latest_metrics["current_metrics"].get("focus_stability", 0),
+        "typing": latest_metrics["current_metrics"].get("typing_intensity", 0),
+        "friction": latest_metrics["current_metrics"].get("friction_score", 0)
+    }
+
+@app.get("/cognitive_timeline")
+def cognitive_timeline():
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT timestamp, context
+        FROM activity_logs
+        ORDER BY timestamp DESC
+        LIMIT 10
+    """)
+
+    rows = cursor.fetchall()
+    conn.close()
+
+    events = []
+
+    for ts, ctx in rows:
+
+        t = time.strftime("%H:%M", time.localtime(float(ts)))
+
+        events.append({
+            "time": t,
+            "state": ctx.replace("_"," ").title()
+        })
+
+    events.reverse()
+
+    return {"events": events}
+
+@app.get("/context_switches")
+def context_switches():
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT app_name
+        FROM activity_logs
+        WHERE CAST(timestamp AS REAL) >= ?
+        ORDER BY timestamp ASC
+    """,(time.time()-3600,))
+
+    rows = cursor.fetchall()
+    conn.close()
+
+    switches = 0
+    prev = None
+
+    for (app,) in rows:
+
+        if prev and prev != app:
+            switches += 1
+
+        prev = app
+
+    return {"switches": switches}
+
+@app.get("/attention_radar")
+def attention_radar():
+    global latest_metrics
+
+    if latest_metrics is None:
+        latest_metrics = get_insight_api()
+
+    sessions = latest_metrics.get("sessions", [])
+
+    attention: dict[str, float] = {}
+
+    for s in sessions:
+        app = s.get("app", "unknown")
+        dur = s.get("duration", 0)
+        attention[app] = attention.get(app, 0) + dur
+
+    total = sum(attention.values()) or 1
+
+    result = [
+        {"name": app.replace(".exe", ""), "value": (val / total) * 100}
+        for app, val in attention.items()
+    ]
+
+    result.sort(key=lambda x: x["value"], reverse=True)
+
+    return {"apps": result[:5]}
