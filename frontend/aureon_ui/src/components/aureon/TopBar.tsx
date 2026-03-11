@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Activity, Minimize2, LayoutGrid } from "lucide-react";
+import { Activity, Minimize2, LayoutGrid, ChevronsDown } from "lucide-react";
 import WidgetMenu from "./WidgetMenu";
 import type { WidgetState } from "@/hooks/useWidgetManager";
 

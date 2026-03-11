@@ -6,7 +6,7 @@ const [load,setLoad]=useState(0)
 
 useEffect(()=>{
 
-fetch("http://localhost:8000/cognitive_state")
+fetch("http://localhost:8000/metrics")
 .then(r=>r.json())
 .then(d=>{
 

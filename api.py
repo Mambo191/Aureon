@@ -5,7 +5,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import psutil
-import random
+import mss
+from PIL import Image
+import base64
+from io import BytesIO
 
 
 from processor.Aureon_talk import aureon_chat_api
@@ -88,6 +91,9 @@ class Todo(BaseModel):
     text: str
     priority: str = "medium"
     due_date: str | None = None
+
+class CommandRequest(BaseModel):
+    command: str
 
 last_insight = None
 last_generated = 0
@@ -328,7 +334,9 @@ def system_status():
         "cpu": cpu,
         "ram": ram,
         "state": state,
-        "confidence": confidence
+        "confidence": confidence,
+        "typing_intensity": latest_metrics["current_metrics"].get("typing_intensity", 0),
+        "friction_score": latest_metrics["current_metrics"].get("friction_score", 0)
     }
 
 @app.get("/focus_state")
@@ -383,7 +391,7 @@ def cognitive_timeline():
     cursor = conn.cursor()
 
     cursor.execute("""
-        SELECT timestamp, context
+        SELECT timestamp, app_name
         FROM activity_logs
         ORDER BY timestamp DESC
         LIMIT 10
@@ -394,13 +402,12 @@ def cognitive_timeline():
 
     events = []
 
-    for ts, ctx in rows:
-
+    for ts, app in rows:
         t = time.strftime("%H:%M", time.localtime(float(ts)))
 
         events.append({
             "time": t,
-            "state": ctx.replace("_"," ").title()
+            "state": app.replace(".exe","").title()
         })
 
     events.reverse()
@@ -461,3 +468,47 @@ def attention_radar():
     result.sort(key=lambda x: x["value"], reverse=True)
 
     return {"apps": result[:5]}
+
+@app.get("'command")
+def run_command(req: CommandRequest):
+
+    cmd = req.command
+
+    if cmd == "start_focus":
+        # example: toggle system flag
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute("""
+                INSERT OR REPLACE INTO system_flags (key,value,updated_at)
+                VALUES ('focus_mode','1',?)
+            """, (time.time(),))
+        conn.commit()
+        conn.close()
+
+    elif cmd == "complete_task":
+        print("Task completion triggered")
+
+    elif cmd == "break":
+        print("Break session started")
+
+    elif cmd == "mute_alerts":
+        print("Alerts muted")
+
+    return {"status": "ok", "command": cmd}
+
+@app.get("/screenshot")
+def screenshot():
+
+    with mss.mss() as sct:
+
+        monitor = sct.monitors[1]
+        img = sct.grab(monitor)
+
+        image = Image.frombytes("RGB", img.size, img.rgb)
+
+        buffer = BytesIO()
+        image.save(buffer, format="PNG")
+
+        encoded = base64.b64encode(buffer.getvalue()).decode()
+
+    return {"image": encoded}
