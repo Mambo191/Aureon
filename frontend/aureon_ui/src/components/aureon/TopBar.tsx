@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Activity, Minimize2, LayoutGrid, ChevronsDown } from "lucide-react";
+import { Activity, Minimize2, LayoutGrid } from "lucide-react";
 import WidgetMenu from "./WidgetMenu";
 import type { WidgetState } from "@/hooks/useWidgetManager";
 
@@ -18,7 +18,7 @@ const TopBar = ({ isFocused, widgets, onToggleWidget, onMinimize }: TopBarProps)
     <motion.div
       initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      className="glass-panel rounded-xl px-5 py-3 flex items-center justify-between relative"
+      className="glass-panel rounded-xl px-5 py-3 flex items-center justify-between relative bg-transparent"
     >
       <div className="flex items-center gap-3">
         <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center glow-border">
@@ -29,12 +29,7 @@ const TopBar = ({ isFocused, widgets, onToggleWidget, onMinimize }: TopBarProps)
 
       <div className="flex items-center gap-4">
         <motion.div
-          className="flex items-center gap-2 px-3 py-1.5 rounded-full"
-          style={{
-            backgroundColor: isFocused
-              ? "hsl(var(--success) / 0.15)"
-              : "hsl(var(--warning) / 0.15)",
-          }}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-transparent"
           animate={{ scale: [1, 1.02, 1] }}
           transition={{ repeat: Infinity, duration: 2 }}
         >
@@ -61,7 +56,7 @@ const TopBar = ({ isFocused, widgets, onToggleWidget, onMinimize }: TopBarProps)
         <div className="relative">
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg hover:bg-secondary transition-colors text-sm text-muted-foreground hover:text-foreground"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg hover:bg-secondary/20 transition-colors text-sm text-muted-foreground hover:text-foreground"
           >
             <LayoutGrid className="w-4 h-4" />
             <span className="hidden sm:inline">Widgets</span>
@@ -69,16 +64,14 @@ const TopBar = ({ isFocused, widgets, onToggleWidget, onMinimize }: TopBarProps)
           <WidgetMenu
             isOpen={menuOpen}
             widgets={widgets}
-            onToggle={(id) => {
-              onToggleWidget(id);
-            }}
+            onToggle={(id) => onToggleWidget(id)}
             onClose={() => setMenuOpen(false)}
           />
         </div>
 
         <button
           onClick={onMinimize}
-          className="p-2 rounded-lg hover:bg-secondary transition-colors"
+          className="p-2 rounded-lg hover:bg-secondary/20 transition-colors"
         >
           <Minimize2 className="w-4 h-4 text-muted-foreground" />
         </button>

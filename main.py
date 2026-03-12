@@ -3,12 +3,10 @@ import signal
 import sys
 
 from processor.background_processes import background_loop
-# from processor.vibe_scheduler import vibe_scheduler_loop
 from brain.cognitive_loop import run_cognitive_loop
 from ui.terminal import main_menu
 
 stop_event = threading.Event()
-
 
 def shutdown_handler(sig, frame):
     print("\nShutting down Aureon...")

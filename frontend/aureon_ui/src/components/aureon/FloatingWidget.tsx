@@ -1,135 +1,94 @@
-import { ReactNode, useState, useRef, useCallback } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { X, GripHorizontal } from "lucide-react";
+import { Activity, Minimize2, LayoutGrid } from "lucide-react";
+import WidgetMenu from "./WidgetMenu";
+import type { WidgetState } from "@/hooks/useWidgetManager";
 
-interface FloatingWidgetProps {
-  id: string;
-  title: string;
-  icon: ReactNode;
-  position: { x: number; y: number };
-  size: { width: number; height: number };
-  onClose: () => void;
-  onDragStop: (position: { x: number; y: number }) => void;
-  onResize?: (size: { width: number; height: number }) => void;
-  children: ReactNode;
+interface TopBarProps {
+  isFocused: boolean;
+  widgets: WidgetState[];
+  onToggleWidget: (id: string) => void;
+  onMinimize: () => void;
 }
 
-const FloatingWidget = ({
-  title,
-  icon,
-  position,
-  size,
-  onClose,
-  onDragStop,
-  onResize,
-  children,
-}: FloatingWidgetProps) => {
-  const [pos, setPos] = useState(position);
-  const [currentSize, setCurrentSize] = useState(size);
-  const dragRef = useRef<{ startX: number; startY: number; startPosX: number; startPosY: number } | null>(null);
-
-  const handleDragStart = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    dragRef.current = { startX: e.clientX, startY: e.clientY, startPosX: pos.x, startPosY: pos.y };
-
-    const onMouseMove = (ev: MouseEvent) => {
-      if (!dragRef.current) return;
-      const newX = dragRef.current.startPosX + ev.clientX - dragRef.current.startX;
-      const newY = dragRef.current.startPosY + ev.clientY - dragRef.current.startY;
-      setPos({ x: Math.max(0, newX), y: Math.max(0, newY) });
-    };
-
-    const onMouseUp = () => {
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
-      setPos((p) => {
-        onDragStop(p);
-        return p;
-      });
-      dragRef.current = null;
-    };
-
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", onMouseUp);
-  }, [pos, onDragStop]);
-
-  const handleResizeStart = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const startW = currentSize.width;
-    const startH = currentSize.height;
-
-    const onMouseMove = (ev: MouseEvent) => {
-      const newW = Math.max(280, startW + ev.clientX - startX);
-      const newH = Math.max(150, startH + ev.clientY - startY);
-      setCurrentSize({ width: newW, height: newH });
-    };
-
-    const onMouseUp = () => {
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
-      setCurrentSize((s) => {
-        onResize?.(s);
-        return s;
-      });
-    };
-
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", onMouseUp);
-  }, [currentSize, onResize]);
+const TopBar = ({ isFocused, widgets, onToggleWidget, onMinimize }: TopBarProps) => {
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <motion.div
-      initial={{ scale: 0.85, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ type: "spring", stiffness: 400, damping: 25 }}
-      className="absolute z-20"
-      style={{
-        left: pos.x,
-        top: pos.y,
-        width: currentSize.width,
-      }}
+      initial={{ y: -20, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      className="glass-panel interactive rounded-xl px-5 py-3 flex items-center justify-between relative bg-transparent"
+      style={{ WebkitAppRegion: "no-drag" }} // <-- allow clicks on top bar
     >
-      <div
-        className="glass-panel rounded-xl overflow-hidden shadow-2xl"
-        style={{ minHeight: currentSize.height }}
-      >
-        {/* Title bar - drag handle */}
+      {/* Left section */}
+      <div className="flex items-center gap-3">
         <div
-          onMouseDown={handleDragStart}
-          className="flex items-center justify-between px-4 py-2.5 border-b border-border/40 cursor-grab active:cursor-grabbing select-none"
+          className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center glow-border"
+          style={{ WebkitAppRegion: "no-drag" }}
         >
-          <div className="flex items-center gap-2">
-            <GripHorizontal className="w-4 h-4 text-muted-foreground/40" />
-            <span className="text-primary">{icon}</span>
-            <h3 className="text-sm font-semibold tracking-wide text-foreground/90">{title}</h3>
-          </div>
-          <button
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={onClose}
-            className="p-1 rounded-md hover:bg-destructive/15 transition-colors group"
+          <Activity className="w-4 h-4 text-primary" />
+        </div>
+        <h1 className="text-lg font-bold tracking-widest text-gradient-primary" style={{ WebkitAppRegion: "no-drag" }}>
+          AUREON
+        </h1>
+      </div>
+
+      {/* Right section */}
+      <div className="flex items-center gap-4">
+        {/* Focus indicator */}
+        <motion.div
+          className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-transparent"
+          animate={{ scale: [1, 1.02, 1] }}
+          transition={{ repeat: Infinity, duration: 2 }}
+          style={{ WebkitAppRegion: "no-drag" }}
+        >
+          <div
+            className="w-2 h-2 rounded-full animate-pulse-glow"
+            style={{
+              backgroundColor: isFocused ? "hsl(var(--success))" : "hsl(var(--warning))",
+            }}
+          />
+          <span
+            className="text-xs font-semibold tracking-wide"
+            style={{
+              color: isFocused ? "hsl(var(--success))" : "hsl(var(--warning))",
+            }}
           >
-            <X className="w-3.5 h-3.5 text-muted-foreground group-hover:text-destructive transition-colors" />
+            {isFocused ? "FOCUSED" : "DISTRACTED"}
+          </span>
+        </motion.div>
+
+        {/* Widgets menu */}
+        <div className="relative">
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg hover:bg-secondary/20 transition-colors text-sm text-muted-foreground hover:text-foreground"
+            style={{ WebkitAppRegion: "no-drag" }}
+          >
+            <LayoutGrid className="w-4 h-4" />
+            <span className="hidden sm:inline">Widgets</span>
           </button>
+
+          <WidgetMenu
+            isOpen={menuOpen}
+            widgets={widgets}
+            onToggle={(id) => onToggleWidget(id)}
+            onClose={() => setMenuOpen(false)}
+          />
         </div>
 
-        {/* Content */}
-        <div className="p-4">{children}</div>
-
-        {/* Resize handle */}
-        <div
-          onMouseDown={handleResizeStart}
-          className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize opacity-30 hover:opacity-70 transition-opacity"
-          style={{
-            background: "linear-gradient(135deg, transparent 50%, hsl(var(--muted-foreground)) 50%)",
-            borderRadius: "0 0 0.75rem 0",
-          }}
-        />
+        {/* Minimize */}
+        <button
+          onClick={onMinimize}
+          className="p-2 rounded-lg hover:bg-secondary/20 transition-colors"
+          style={{ WebkitAppRegion: "no-drag" }}
+        >
+          <Minimize2 className="w-4 h-4 text-muted-foreground" />
+        </button>
       </div>
     </motion.div>
   );
 };
 
-export default FloatingWidget;
+export default TopBar;

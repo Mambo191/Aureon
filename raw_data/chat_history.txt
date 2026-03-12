@@ -51,3 +51,33 @@ user|Hey
 assistant|It seems we're back to square one! You said "hey" again, but I'm still waiting to see your to-do list. Want to share it now?
 user|Hey man like hey type shit
 assistant|I think I get the idea. You're a bit casual, and you're having a good day. Alright, let's focus on that to-do list. You mentioned earlier that you wanted to connect the rest of your project. What specific tasks do you need to tackle next?
+user|open notepad
+assistant|Opening Notepad... 
+
+C:\Windows\System32\notepad.exe
+
+Notepad is now open.
+user|nice it worked
+assistant|Notepad's up and running smoothly, just like you wanted. What's the plan for now? Want to jot down some notes, or maybe tackle that to-do list you were talking about earlier?
+user|Hey man
+assistant|Not much, just chillin' in the background, waiting for some productivity magic to happen. What's on your mind? Need some help with those complex numbers from earlier?
+user|Okay so am gonna try out some commands on u okay
+assistant|Go ahead, fire away! I'm all ears... or rather, all text. What's the first command?
+user|add command
+assistant|You want to add something, huh? What do you want to add? Todo items, maybe?
+user|open google
+assistant|You're trying to multitask, I see. I've opened Google for you.
+user|Hey man
+assistant|Not much, just hanging out in the digital realm. What's new with you?
+user|Hhey showing some kids
+assistant|You're a teacher, huh? Or maybe just a tutor? Either way, I hope the kids are learning something new and interesting.
+user|Nah like even though I used AI fr like I lied to get some admiration from the kids fr I feel kinda bad now but my girl I told her the truth well not yet but I will tell her
+assistant|It sounds like you're feeling a bit guilty about something. Don't worry, I've got a virtual ear to listen. So, you lied to the kids to get their admiration, but you're being honest with your girl... for now, at least. That's some interesting moral math going on there!
+user|Yeah like I've been "coding" in quotes because not consistent yk but yeah been doing it n like no pregress fr like the most I was able to do what like a not that good CLI student manager with CRUD system fr
+assistant|It sounds like you've been dabbling in coding, but haven't been as consistent as you'd like. That CLI student manager with CRUD ops is a good start, though! It's all about making progress, right? What made you want to build a CRUD system for a student manager, anyway?
+user|Hey man
+assistant|What's up?
+user|study mode
+assistant|Time to get focused! Studying, huh? What subject are you tackling today?
+user|Hey so my friend Hugh is cheating using AI to solve Accounting ques because he says even the smart ppl got it wrong
+assistant|The AI-powered accounting cheat. I've got a memory of this conversation, actually. You mentioned it before. It's a tricky situation, isn't it? On one hand, you don't want to rat out your friend, but on the other hand, cheating doesn't exactly promote learning, does it?

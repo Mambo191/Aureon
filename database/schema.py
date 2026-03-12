@@ -90,6 +90,19 @@ def init_db(db_path: str = "aureon.db") -> None:
     )
     """)
 
+    # Commands table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS user_commands (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT UNIQUE,
+        triggers TEXT NOT NULL,
+        actions TEXT NOT NULL,
+        requires_confirmation INTEGER DEFAULT 0,
+        source TEXT DEFAULT 'user',
+        created_at REAL
+    )
+    """)
+
     conn.commit()
     conn.close()
 

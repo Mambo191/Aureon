@@ -73,6 +73,7 @@ def process_logs(raw_events, confirm_memories=True):
     insight = generate_insight(sessions)
 
     return {
+        "summary": insight,
         "sessions": sessions,
         "metrics": metrics,
         "insight": insight,
@@ -83,19 +84,18 @@ def process_logs(raw_events, confirm_memories=True):
 
 
 def route_transcript(text: str):
+
     logger.debug(f"Routing transcript: {text}")
 
-    # 1️⃣ Command check
     command = match_command(text)
+
     if command:
         logger.info("ROUTER → COMMAND")
-        execute_command(command)
+        execute_command(command, text)
         return "command"
 
-    # 2️⃣ Memory detection
     memory = memo.analyze_memory(text)
     commit_memories(memory)
 
-    # 3️⃣ Conversation fallback
     logger.info("ROUTER → CONVERSATION")
     return "conversation"

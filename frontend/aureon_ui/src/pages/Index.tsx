@@ -26,6 +26,14 @@ interface WidgetDef {
   defaultPos: { x: number; y: number };
 }
 
+let ipcRenderer: any = null;
+
+if (typeof window !== "undefined" && (window as any).require) {
+  try {
+    ipcRenderer = (window as any).require("electron").ipcRenderer;
+  } catch {}
+}
+
 const TOP_BAR_HEIGHT = 90;
 
 const WIDGETS: WidgetDef[] = [
@@ -95,7 +103,7 @@ function FloatingPanel({ def, onClose, initialPos }: { def: WidgetDef; onClose: 
       transition={{ type: "spring", stiffness: 400, damping: 25 }}
       style={{ position: "fixed", left: pos.x, top: pos.y, width: 340, zIndex: 30 }}
     >
-      <div className="glass-panel rounded-xl overflow-hidden shadow-2xl">
+      <div className="glass-panel interactive rounded-xl overflow-hidden shadow-2xl bg-black/2 backdrop-blur-xl border border-white/2 pointer-events-auto">
         <div
           onMouseDown={handleDragStart}
           className="flex items-center justify-between px-4 py-2.5 border-b border-border/40 cursor-grab active:cursor-grabbing select-none"
@@ -163,6 +171,23 @@ const Index = () => {
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
+  // Enable interaction when hovering UI
+  // Enable interaction when hovering UI
+  useEffect(() => {
+    const handleMove = (e: MouseEvent) => {
+      if (!ipcRenderer) return;
+
+      const target = e.target as HTMLElement;
+      const interactive = target.closest(".interactive");
+
+      ipcRenderer.send("set-ignore-mouse", !interactive);
+    };
+
+    window.addEventListener("mousemove", handleMove);
+
+    return () => window.removeEventListener("mousemove", handleMove);
+  }, []);
+
   const toggleWidget = (id: string) => {
     setOpenIds((prev) => {
       const next = new Set(prev);
@@ -173,74 +198,138 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background relative">
+    <div className="min-h-screen bg-transparent relative pointer-events-none">
       {/* Ambient background */}
       <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full opacity-[0.03]" style={{ background: "radial-gradient(circle, hsl(var(--primary)), transparent 70%)" }} />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full opacity-[0.03]" style={{ background: "radial-gradient(circle, hsl(var(--accent)), transparent 70%)" }} />
+        <div
+          className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full opacity-[0.03]"
+          style={{ background: "radial-gradient(circle, hsl(var(--primary)), transparent 70%)" }}
+        />
+        <div
+          className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full opacity-[0.03]"
+          style={{ background: "radial-gradient(circle, hsl(var(--accent)), transparent 70%)" }}
+        />
       </div>
 
       <AnimatePresence mode="wait">
         {expanded ? (
-          <motion.div key="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="relative z-10">
-            {/* Top Bar */}
-            <div className="max-w-6xl mx-auto p-4 md:p-6">
-              <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="glass-panel rounded-xl px-5 py-3 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center glow-border">
-                    <Activity className="w-4 h-4 text-primary" />
-                  </div>
-                  <h1 className="text-lg font-bold tracking-widest text-gradient-primary">AUREON</h1>
+          <>
+            {/* TopBar */}
+            <motion.div
+              key="topbar"
+              initial={{ y: -20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -20, opacity: 0 }}
+              className="glass-panel interactive rounded-xl px-5 py-2 flex items-center justify-between relative bg-black/70 backdrop-blur-xl border border-white/10 pointer-events-auto"
+            >
+              {/* Draggable area */}
+              <div
+                className="flex items-center gap-3"
+                style={{ WebkitAppRegion: "drag" }}
+              >
+                <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center glow-border">
+                  <Activity className="w-4 h-4 text-primary" />
                 </div>
-                <div className="flex items-center gap-4">
-                  <motion.div
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-full"
-                    style={{ backgroundColor: isFocused ? "hsl(var(--success) / 0.15)" : "hsl(var(--warning) / 0.15)" }}
-                    animate={{ scale: [1, 1.02, 1] }}
-                    transition={{ repeat: Infinity, duration: 2 }}
+                <h1 className="text-lg font-bold tracking-widest text-gradient-primary">
+                  AUREON
+                </h1>
+              </div>
+
+              {/* Controls */}
+              <div className="flex items-center gap-4">
+
+                {/* Focus Indicator */}
+                <motion.div
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-full interactive"
+                  style={{
+                    backgroundColor: isFocused
+                      ? "hsl(var(--success)/0.15)"
+                      : "hsl(var(--warning)/0.15)",
+                    WebkitAppRegion: "no-drag"
+                  }}
+                  animate={{ scale: [1, 1.02, 1] }}
+                  transition={{ repeat: Infinity, duration: 2 }}
+                >
+                  <div
+                    className="w-2 h-2 rounded-full animate-pulse-glow"
+                    style={{
+                      backgroundColor: isFocused
+                        ? "hsl(var(--success))"
+                        : "hsl(var(--warning))"
+                    }}
+                  />
+                  <span
+                    className="text-xs font-semibold tracking-wide"
+                    style={{
+                      color: isFocused
+                        ? "hsl(var(--success))"
+                        : "hsl(var(--warning))"
+                    }}
                   >
-                    <div className="w-2 h-2 rounded-full animate-pulse-glow" style={{ backgroundColor: isFocused ? "hsl(var(--success))" : "hsl(var(--warning))" }} />
-                    <span className="text-xs font-semibold tracking-wide" style={{ color: isFocused ? "hsl(var(--success))" : "hsl(var(--warning))" }}>
-                      {isFocused ? "FOCUSED" : "DISTRACTED"}
-                    </span>
-                  </motion.div>
+                    {isFocused ? "FOCUSED" : "DISTRACTED"}
+                  </span>
+                </motion.div>
 
-                  <div className="relative">
-                    <button onClick={() => setMenuOpen(!menuOpen)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg hover:bg-secondary transition-colors text-sm text-muted-foreground hover:text-foreground">
-                      <LayoutGrid className="w-4 h-4" />
-                      <span className="hidden sm:inline">Widgets</span>
-                    </button>
-                    {menuOpen && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -8, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        className="absolute top-full right-0 mt-2 z-50 glass-panel rounded-xl p-2 min-w-[220px] shadow-2xl"
-                      >
-                        <div className="px-3 py-2 text-xs font-semibold text-muted-foreground tracking-wider uppercase">Widgets</div>
-                        {WIDGETS.map((w) => {
-                          const WIcon = w.icon;
-                          return (
-                            <button
-                              key={w.id}
-                              onClick={() => toggleWidget(w.id)}
-                              className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-primary/10 transition-colors text-left group"
-                            >
-                              <WIcon className="w-4 h-4 text-primary/70 group-hover:text-primary transition-colors" />
-                              <span className="text-sm text-foreground/80 group-hover:text-foreground flex-1">{w.label}</span>
-                              {openIds.has(w.id) && <Check className="w-3.5 h-3.5 text-success" />}
-                            </button>
-                          );
-                        })}
-                      </motion.div>
-                    )}
-                  </div>
-
-                  <button onClick={() => setExpanded(false)} className="p-2 rounded-lg hover:bg-secondary transition-colors">
-                    <Minimize2 className="w-4 h-4 text-muted-foreground" />
+                {/* Widgets Menu */}
+                <div
+                  className="relative interactive"
+                  style={{ WebkitAppRegion: "no-drag" }}
+                >
+                  <button
+                    onClick={() => setMenuOpen((v) => !v)}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg hover:bg-secondary/20 transition-colors text-sm text-muted-foreground hover:text-foreground"
+                  >
+                    <LayoutGrid className="w-4 h-4" />
+                    <span className="hidden sm:inline">Widgets</span>
                   </button>
+
+                  {menuOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -8, scale: 0.95 }}
+                      className="absolute top-full right-0 mt-2 z-50 glass-panel interactive rounded-xl p-2 min-w-[220px] shadow-2xl"
+                    >
+                      <div className="px-3 py-2 text-xs font-semibold text-muted-foreground tracking-wider uppercase">
+                        Widgets
+                      </div>
+
+                      {WIDGETS.map((w) => {
+                        const WIcon = w.icon;
+
+                        return (
+                          <button
+                            key={w.id}
+                            onClick={() => toggleWidget(w.id)}
+                            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-primary/10 transition-colors text-left group"
+                          >
+                            <WIcon className="w-4 h-4 text-primary/70 group-hover:text-primary transition-colors" />
+
+                            <span className="text-sm text-foreground/80 group-hover:text-foreground flex-1">
+                              {w.label}
+                            </span>
+
+                            {openIds.has(w.id) && (
+                              <Check className="w-3.5 h-3.5 text-success" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </motion.div>
+                  )}
                 </div>
-              </motion.div>
-            </div>
+
+                {/* Minimize */}
+                <button
+                  onClick={() => setExpanded(false)}
+                  className="p-2 rounded-lg hover:bg-secondary/20 transition-colors interactive"
+                  style={{ WebkitAppRegion: "no-drag" }}
+                >
+                  <Minimize2 className="w-4 h-4 text-muted-foreground" />
+                </button>
+
+              </div>
+            </motion.div>
 
             {/* Floating Widgets */}
             <AnimatePresence>
@@ -253,7 +342,7 @@ const Index = () => {
                 />
               ))}
             </AnimatePresence>
-          </motion.div>
+          </>
         ) : (
           <DynamicIsland key="island" isFocused={isFocused} onClick={() => setExpanded(true)} />
         )}

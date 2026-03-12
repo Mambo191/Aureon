@@ -1,3 +1,17 @@
+html, body, #root {
+  background: transparent !important;
+}
+
+.background {
+  -webkit-app-region: drag;
+  pointer-events: none;
+}
+
+.interactive {
+  -webkit-app-region: no-drag;
+  pointer-events: auto;
+}
+
 #root {
   max-width: 1280px;
   margin: 0 auto;
