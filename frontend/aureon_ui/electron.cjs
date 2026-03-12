@@ -3,12 +3,13 @@ const { app, BrowserWindow, ipcMain } = require("electron");
 let win;
 
 function createWindow() {
+
   win = new BrowserWindow({
     width: 1600,
     height: 900,
-    alwaysOnTop: true,
     frame: false,
     transparent: true,
+    alwaysOnTop: true,
     resizable: true,
     hasShadow: false,
     backgroundColor: "#00000000",
@@ -20,16 +21,16 @@ function createWindow() {
 
   win.loadURL("http://localhost:8080");
 
+  // default = click-through
   win.setIgnoreMouseEvents(true, { forward: true });
 }
 
-ipcMain.on("set-ignore-mouse", (_, ignore) => {
-  if (!win) return;
-  win.setIgnoreMouseEvents(ignore, { forward: true });
+ipcMain.on("mouse-enter-ui", () => {
+  if (win) win.setIgnoreMouseEvents(false);
+});
+
+ipcMain.on("mouse-leave-ui", () => {
+  if (win) win.setIgnoreMouseEvents(true, { forward: true });
 });
 
 app.whenReady().then(createWindow);
-
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
-});
