@@ -16,6 +16,7 @@ from database.db import get_connection
 from processor.summarize import get_insight_api
 from processor.background_processes import background_loop
 from brain.cognitive_loop import run_cognitive_loop
+from brain.command_router import execute_input_safe
 
 stop_event = threading.Event()
 
@@ -111,15 +112,31 @@ def root():
 # CHAT WITH AUREON
 # -------------------------
 
+
 @app.post("/chat")
 def chat(msg: ChatMessage):
-    conn = get_connection()
-    response = aureon_chat_api(conn, msg.message)
-    if response is None:
-        response = "Aureon didn't respond"
-    conn.close()
-    return {"response": response}
 
+    text = msg.message.strip()
+
+    response = ""
+
+    # try command first
+    try:
+        handled = execute_input_safe(text)
+        if handled:
+            response = f"Executed command: {text}\n"
+    except Exception as e:
+        print("Command error:", e)
+
+    conn = get_connection()
+    response += aureon_chat_api(conn, text)
+
+    if response is None:
+        response += "Aureon did not respond"
+
+    conn.close()
+
+    return {"response": response}
 # -------------------------
 # TODO API
 # -------------------------
@@ -469,7 +486,7 @@ def attention_radar():
 
     return {"apps": result[:5]}
 
-@app.get("'command")
+@app.get("/command")
 def run_command(req: CommandRequest):
 
     cmd = req.command
